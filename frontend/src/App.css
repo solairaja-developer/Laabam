@@ -1,3 +1,5 @@
+@import './settings.css';
+
 /* ============================================================
    Shared
    ============================================================ */
@@ -5203,6 +5205,14 @@ button.gs-row:hover {
   color: var(--cyan-300);
 }
 
+.sub-title-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
 .sub-title {
   flex: 1;
   min-width: 0;
@@ -5211,6 +5221,20 @@ button.gs-row:hover {
   letter-spacing: -0.015em;
   line-height: 1.2;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-title-wrap .sub-title {
+  flex: none;
+}
+
+.sub-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5394,6 +5418,17 @@ button.gs-row:hover {
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--cyan-400);
+}
+
+.sub-item.is-settings {
+  gap: 10px;
+  height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sub-item.is-settings.is-active {
+  font-weight: 700;
 }
 
 .sub-item.is-quick {

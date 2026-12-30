@@ -1,0 +1,32 @@
+# Dependencies (installed inside the image)
+node_modules
+
+# Build output (rebuilt inside the image)
+dist
+dist-ssr
+.vite
+
+# Local env files (VITE_* build args are passed from docker-compose)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Version control and editor data
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Docker files themselves
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Misc
+coverage

@@ -33,15 +33,37 @@ lb/
 │   │   │   ├── Flag.jsx             # country flags for the phone code picker
 │   │   │   ├── InputField.jsx
 │   │   │   ├── PasswordStrength.jsx
-│   │   │   └── icons.jsx            # inline SVG icon set
+│   │   │   ├── icons.jsx            # inline SVG icon set
+│   │   │   └── settings/            # Company Settings module (33 sections)
+│   │   │       ├── nav.js                # shared 33-section navigation (rendered in the sidebar fly-out)
+│   │   │       ├── SettingsModule.jsx   # section switch + mobile select + target/focus routing (no inner sidebar)
+│   │   │       ├── SettingsProvider.jsx # per-company settings context + audit logging
+│   │   │       ├── store.js             # useSetting, storage keys, audit log, formatting helpers
+│   │   │       ├── ui.jsx               # shared primitives (SetPage, Card, Modal, Toggle, Accordion…)
+│   │   │       ├── CompanyProfile.jsx   # I.A Company Profile (6 tabs, completion meter, danger zone)
+│   │   │       ├── companyOps.jsx       # I.B–I.E, I.I–I.L (currency, payroll, terms, troubleshoot…)
+│   │   │       ├── access.jsx           # I.F–I.H (users, roles & 245-permission matrix, modules)
+│   │   │       ├── reminders.jsx        # II.G–II.I (payment reminders, statements, tracking category)
+│   │   │       ├── customTags.jsx       # II.A–II.B (tags, custom fields)
+│   │   │       ├── employeeSettings.jsx # II.C Employee Settings
+│   │   │       ├── taxModes.jsx         # II.D–II.F (tax slabs, payment modes, charge types)
+│   │   │       ├── invoiceSettings.jsx  # II.J Invoice Settings (4 tabs, numbering, signatures, notes)
+│   │   │       ├── inventoryProduct.jsx # II.K–II.N (inventory, product, email, workflow rules)
+│   │   │       ├── print.jsx            # III.A–III.B (print configurations, templates builder)
+│   │   │       └── integrations.jsx     # Integrations A–E (integrations, API keys, agent, devices, gateways)
 │   │   ├── App.jsx                  # session check → AuthPage / Onboarding / Dashboard
 │   │   ├── App.css                  # theme + all component styles + light overrides + responsive rules
+│   │   ├── settings.css             # all `.set-*` styles for the Settings module (imported by App.css)
 │   │   ├── index.css                # design tokens (dark + :root[data-theme='light'] palette, radii, shadows)
 │   │   ├── theme.js                 # Light / Dark / System helpers (storage, resolve, apply, OS watch)
 │   │   └── main.jsx
 │   ├── index.html                   # inline early-theme script (no first-paint flash)
 │   ├── package.json
 │   ├── vite.config.js               # dev proxy /api → http://localhost:5000
+│   ├── Dockerfile                   # Vite build → nginx
+│   ├── docker-compose.yml           # standalone frontend service
+│   ├── nginx.conf                   # SPA fallback + /api proxy to backend:5000
+│   ├── .dockerignore
 │   └── .oxlintrc.json
 ├── backend/                         # Node.js + Express API (port 5000)
 │   ├── src/
@@ -55,7 +77,11 @@ lb/
 │   │       └── company.js           # GET + POST /api/company
 │   ├── .env                         # local settings (not committed)
 │   ├── .env.example
+│   ├── Dockerfile                   # Node 22 + ODBC Driver 18
+│   ├── docker-compose.yml           # standalone backend service
+│   ├── .dockerignore
 │   └── package.json
+├── docker-compose.yml               # full stack (backend + frontend)
 ├── .gitignore
 └── README.md
 ```
@@ -109,7 +135,8 @@ closes it):
 - Financial-year card: `2026-2027`, `01 Apr 2026 – 31 Mar 2027`, `Default` badge and a check
   circle (computed from the current date; Indian financial year Apr–Mar)
 - `Switch Company` — "Change to another company" → opens the Select Company screen
-- `Manage Financial Years` — "Settings & configuration" → opens Settings with a toast
+- `Manage Financial Years` (and the financial-year card itself) — "Settings & configuration" →
+  opens **Settings → Company Profile → Financial Year** tab directly
 
 **Calculator popup** (opens under the calculator icon; opening one popup closes the other):
 
@@ -166,8 +193,10 @@ Full-screen page opened from **Switch Company**:
     catalogue and quick actions.
   - **Calculator** — Basic Calculator (opens the calculator popup), GST Calculator, TDS
     Calculator.
-  - **Settings** — Workspace (Business Settings, Company Profile, Financial Year, Team & Access)
-    and Books (Bank Accounts, Opening Balances, Journal Entries, Payments).
+  - **Settings** — the 33 settings sections themselves, grouped as I. Company,
+    II. Customization, III. Print and Integrations, with `Search settings...` and a fitting icon
+    beside each section. Selecting a section opens it directly in the main content area — there is no
+    second sidebar inside the Settings view; the active section stays highlighted in the fly-out.
   - **Profile** — My Profile, Switch Company, Log out. **Help** — Help & Support, Contact Support.
   - **Favourites** — lists every pinned item (stars are saved in `lb_fav_menu`; Sales
     Quotations, Sales Orders, Delivery Orders and Sales Invoices are pinned by default).
@@ -193,11 +222,110 @@ Full-screen page opened from **Switch Company**:
     **Top Customers by Revenue** cards with clean empty states and `View all` links.
   - No tutorial, trial or expiry elements — the workspace stays clean.
 - **Profile** view shows the user, the active company (name, mobile, GSTIN, financial year) and a
-  log-out button. Other sections (Invoices, Purchases, Customers, Expenses, Products, Bank
-  Accounts, Journal Entries, Payments, Opening Balances, Team, Settings, etc.) are styled
-  placeholder pages for now.
+  log-out button. **Settings** opens the full Company Settings module (33 sections, see below).
+  Other sections (Invoices, Purchases, Customers, Expenses, Products, Bank Accounts, Journal
+  Entries, Payments, Opening Balances, Team, etc.) are styled placeholder pages for now.
 - The active company and session survive refresh: the last selected company id is stored in
   `localStorage` and falls back to the user's first company if it no longer exists.
+
+### Company Settings module (33 sections)
+
+Opened from the **Settings** rail icon → pick a section in the sidebar fly-out (for example
+**Company Profile**). The navigation lives in that fly-out only — the content area renders
+just the selected section, full width, with no second sidebar. The module is dark-theme-native,
+follows the Light / Dark / System preference, and works on desktop (sidebar fly-out with search)
+and mobile (`Settings section` dropdown at the top of the content, plus the fly-out when the
+drawer is open). Every section saves per company to `localStorage`
+through `SettingsProvider`, and each save appends an entry to the company's audit log (shown in
+**Change History**). Sections are grouped exactly as below (letters match the navigation):
+
+- **I. Company**
+  - **A. Company Profile** — 6 tabs (General, Address, Owners & directors, Branding, Financial
+    Year, Danger Zone), Cancel / Save Changes, Profile Completion banner (`32%`, `68% remaining`,
+    `7 of 22 fields filled` initially) with a tip banner and live recalculation as fields are
+    filled. Danger Zone resets the company's settings. The Financial Year tab hosts the same
+    2026-2027 / `01 Apr 2026 – 31 Mar 2027` year that the top bar links to.
+  - **B. Currency Settings** — base currency plus 9 enabled currencies (INR, USD, EUR, GBP, AED,
+    SGD, AUD, CAD, JPY).
+  - **C. Payroll – PF & ESI** — statutory registrations, PF/ESI wage basis, day rate & overtime,
+    late arrival penalty, salary advance recovery, payslip email.
+  - **D. Payment and Delivery Terms** — payment terms table (default badge, active toggle, add /
+    edit modal), Delivery Terms (Incoterms) and Delivery Days.
+  - **E. Troubleshoot** — Last scan `9 Dec 2026, 05:59 pm`, Checks Passed `14`, 14 health-check
+    accordions with re-run scan.
+  - **F. Users & Roles** — seat cards Users `1 / 3`, Auditors `0 / 1` (no trial / upgrade
+    elements), member table, invite member / invite auditor modals, history modal, pagination.
+  - **G. Roles and Permissions** — built-in roles, Create Role modal with permission counter
+    (`0 of 245 permissions selected` → `x of 245 permissions selected`), presets Billing User /
+    Purchase User / Manager User, 18-module permission matrix and search/filter.
+  - **H. Modules** — `5 of 26 modules enabled`, 5 core modules with **Configure** modal (e.g.
+    Configure Sales: 10 groups, 62 toggles, `62 of 62 Sales menus enabled`), 21 free extra
+    modules, Staff & Support Menus and About Module Management note.
+  - **I. Terminology** — 7 presets and 7 entity terminology pairs.
+  - **J. Service Locations** — basic information form with address lookup / detect location,
+    saved locations list (shown once a location is created).
+  - **K. Change History** — filters and audit log table with Export CSV.
+  - **L. AI Drafts** — how AI changes are confirmed, empty state for pending drafts.
+- **II. Customization**
+  - **A. Tags** — tag cards, search, Create/Edit Tag modal with colour picker.
+  - **B. Custom Tags** — 8 entity tabs (Products, Customers, Employees, Vendors, Company,
+    Bookings, Contacts, Leads) with seeded fields `Warranty Period` (`warranty_period`) under
+    Products and `Employee Code` (`employee_code`) under Employees; add/edit/delete/reorder.
+  - **C. Employee Settings** — onboarding, SMS gateway, salary currency, PI/PL policies and the
+    profile requirements matrix.
+  - **D. Tax Settings** — GST 0% / 5% / 12% / 18% / 28% slabs with add/edit modal.
+  - **E. Payment Modes** — 5 seeded modes (Cash, Bank Transfer, UPI, Cheque, Credit Card).
+  - **F. Charge Types** — 3 seeded charge types (Transport Charges, Courier Bills,
+    Loading / Unloading Charges).
+  - **G. Payment Reminders** — Automatic Payment Reminders toggle (off by default) with
+    Total Reminders Sent / This Month / Failed metric cards.
+  - **H. Reminders** — Statement of account accordion (off by default: Disabled), channels,
+    schedule, options, postage/due thresholds and reply-to settings.
+  - **I. Tracking Category** — list with empty state plus a form view (`← Back`) to create a
+    category with options.
+  - **J. Invoice Settings** — 4 tabs:
+    - *Invoice Numbering* — 20 document types, per-document **Configure** sub-view with live
+      number preview and Back to List, plus Invoice Series card and add-series modal.
+    - *Invoice Settings* — 24 workflow toggles, column grid toggles and Tax & Pricing Defaults.
+    - *Signatures* — default-on-challans toggle, empty state, **Add New Signature** modal with
+      Draw / Type / Upload methods and default signature choice.
+    - *Notes & Terms* — rich-text notes, 9 document pills and 4 quick templates.
+  - **K. Inventory Settings** — batch & expiry tracking, valuation, discounts and a jump to
+    Product Settings.
+  - **L. Product Settings** — product form field toggles and `Defaults for new products` (12
+    default fields).
+  - **M. Email Configuration** — Calendar & Email Sync card with **Connect Now** modal (provider
+    pick, privacy options), current provider and 6 email providers (Laabam Default Email, Custom
+    SMTP, ZeptoMail, SendGrid, Microsoft Outlook, Gmail).
+  - **N. Workflow Rules** — rule builder (trigger, conditions, actions) with empty state.
+- **III. Print**
+  - **A. Print Configurations** — 17 document modules, global print toggles, Add / Edit Print
+    Configuration modal with copy settings (up to 5 copies, per-copy label, template, paper,
+    title, footer, orientation) and a live document preview.
+  - **B. Print Templates** — gallery of 6 seeded templates and a template editor with Blocks /
+    Fields / Table / Bill fields tabs, merge tags, live canvas, Preview, AI Design and **Save
+    Template**.
+- **Integrations**
+  - **A. Third Party Integrations** — metrics Connected 0 / Available 14 / Syncing 0 / Errors 0,
+    searchable & categorised provider cards (14 Ready, plus Beta / Coming Soon entries) and a
+    connect modal for Ready providers.
+  - **B. API Keys** — company slug, 10 REST endpoint cards + SMS endpoint card, SMS/DLT
+    accordion, existing keys table (rate limit per minute) and **Create API Key** modal with 8
+    permission groups / 32 permissions (`0 / 32`) and Rate Limit default `100`.
+  - **C. Laabam Agent** — version `v1.1.19`, Download, deployed agents list (empty state) and
+    the 3-step Deploy New Agent wizard (Select Platform → Configure → Install).
+  - **D. Connected Devices** — Devices / Online Now / Mobile / Desktop metrics, Location
+    tracking toggle, empty state and IP vs GPS note.
+  - **E. Payment Gateways** — INR warning banner, 5 providers (Stripe, PayPal, Razorpay,
+    FacePOS, Square) and a configure sub-view (e.g. Configure PayPal) with masked credentials,
+    webhook URL `https://laabam.app/api/v1/storefront/<slug>/webhook/paypal`, test-mode toggle,
+    currency pills, Test connection and Save & Activate.
+
+**Deliberately omitted:** `Watch Tutorial` links, trial plan badges and `Upgrade plan →` buttons
+are not part of the app (earlier requirement). Seat cards show seat usage only.
+
+In-app jumps: `window.dispatchEvent(new CustomEvent('lb-goto-section', { detail: '<section-id>' }))`
+switches sections; Inventory Settings uses it to jump to Product Settings.
 
 ### Responsive design
 
@@ -271,6 +399,46 @@ Then open **http://localhost:5173**.
 
 **Flow:** Create account → Sign in → Company setup → Dashboard. Accounts that already have at
 least one company go straight to the Dashboard after signing in.
+
+## Docker
+
+Docker files live in the repository root, `backend/` and `frontend/`:
+
+| File | Purpose |
+| ---- | ------- |
+| `docker-compose.yml` (root) | Full stack — `backend` + `frontend` on a shared network |
+| `backend/Dockerfile`, `backend/.dockerignore` | Node 22 (Debian bookworm) + Microsoft ODBC Driver 18 + `npm ci --omit=dev` |
+| `backend/docker-compose.yml` | Runs just the API on port 5000 |
+| `frontend/Dockerfile`, `frontend/.dockerignore` | Multi-stage Vite build → nginx (`frontend/nginx.conf` proxies `/api` to `backend:5000`) |
+| `frontend/docker-compose.yml` | Runs just the frontend on port 5173 (expects a backend on the host at port 5000) |
+
+**Full stack (recommended):**
+
+```bash
+# from the repository root
+docker compose up -d --build
+docker compose logs -f
+# open http://localhost:5173   (API health: http://localhost:5000/api/health)
+```
+
+- `backend/.env` must exist (copy from `backend/.env.example` and fill the DB + JWT values);
+  it is passed to the container at runtime via `env_file` and is excluded from the image by
+  `.dockerignore`.
+- `CLIENT_ORIGIN` in `backend/.env` must match the URL you open in the browser
+  (default `http://localhost:5173`). To use other host ports, set `FRONTEND_PORT` /
+  `BACKEND_PORT` (e.g. in a root `.env`) and update `CLIENT_ORIGIN` accordingly.
+- `VITE_API_URL` defaults to `/api`; nginx forwards `/api/*` to `http://backend:5000` inside the
+  compose network, so the browser only talks to the frontend origin (no CORS needed).
+- The SQL Server database is hosted externally, so no database container is required.
+
+**Single service:**
+
+```bash
+cd backend  && docker compose up -d --build     # http://localhost:5000
+cd frontend && docker compose up -d --build     # http://localhost:5173 (proxies /api to host:5000)
+```
+
+Stop everything with `docker compose down` (run in the same folder you started it from).
 
 Useful checks:
 
@@ -370,9 +538,11 @@ and the identity seeds were reseeded to the highest copied IDs:
 | `lb_theme`                 | Theme preference: `light`, `dark` or `system` (default `dark`)        |
 | `lb_dash_hidden_sections`  | JSON array of dashboard section ids hidden from the overview          |
 | `lb_fav_menu`              | JSON array of pinned fly-out menu item ids shown in Favourites         |
+| `lb_settings_<companyId>_<key>` | Per-company JSON value for one Settings section (e.g. `lb_settings_3_companyProfile`, `lb_settings_3_customFields`); keys are listed in `SETTING_LABELS` in `settings/store.js` |
+| `lb_audit_<companyId>`     | JSON array of audit entries (max 250: when, user, action, record type/id, summary) appended whenever a setting changes; rendered by Change History |
 
 `lb_token` and `lb_company_id` are cleared on sign out; the theme preference, hidden dashboard
-sections and pinned menu items are kept per browser.
+sections, pinned menu items, per-company settings and audit logs are kept per browser.
 
 ## Notes
 
@@ -384,5 +554,8 @@ sections and pinned menu items are kept per browser.
   date.
 - Do not add fake, trial/expiry or tutorial/placeholder filler UI — only real data and working
   actions belong in the app.
-- Dashboard sections other than Dashboard and Profile are attractive placeholder pages for now
-  and are ready to be wired to real data.
+- Dashboard, Profile and Settings (all 33 sections) are fully built; remaining sections (Invoices,
+  Purchases, Customers, Expenses, Products, Bank Accounts, Journal Entries, Payments, Opening
+  Balances, Team, etc.) are attractive placeholder pages ready to be wired to real data.
+- Settings data is stored in the browser (`localStorage`) per company for now — the audit log is
+  client-side and no settings API exists on the backend yet.

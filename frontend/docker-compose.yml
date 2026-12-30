@@ -1,0 +1,20 @@
+# Standalone frontend service (nginx).
+# From this folder:  docker compose up -d --build
+# nginx proxies /api to a backend reachable on the host at port 5000
+# (either the backend container from ../backend/docker-compose.yml or `npm run dev` in ../backend).
+name: lb-frontend
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    image: lb-frontend:latest
+    container_name: lb-frontend
+    restart: unless-stopped
+    extra_hosts:
+      - "backend:host-gateway"
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"

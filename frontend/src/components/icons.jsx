@@ -648,3 +648,213 @@ export function LineChartIcon(props) {
     </Icon>
   )
 }
+
+/* ---------- Settings sections ---------- */
+
+export function HandCoinsIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="16" cy="6.5" r="3.2" />
+      <path d="M11 15.5h2a2 2 0 1 0 0-4h-2.6c-.6 0-1.1.2-1.5.6L4.5 16" />
+      <path d="M4.5 16v5l2.4 1.2c.4.2.8.3 1.2.3h5c1 0 2-.4 2.7-1.1l4-3.8a1.9 1.9 0 0 0-2.6-2.8l-3.7 3.4" />
+    </Icon>
+  )
+}
+
+export function WrenchIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" />
+    </Icon>
+  )
+}
+
+export function LanguagesIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="m5 8 6 6" />
+      <path d="m4 14 6-6 2-3" />
+      <path d="M2 5h12" />
+      <path d="M7 2h1" />
+      <path d="m22 22-5-10-5 10" />
+      <path d="M14 18h6" />
+    </Icon>
+  )
+}
+
+export function MapPinIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" />
+    </Icon>
+  )
+}
+
+export function HistoryIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l4 2" />
+    </Icon>
+  )
+}
+
+export function SparklesIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0Z" />
+      <path d="M20 3v4" />
+      <path d="M22 5h-4" />
+      <path d="M4 17v2" />
+      <path d="M5 18H3" />
+    </Icon>
+  )
+}
+
+export function TagIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42Z" />
+      <circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" stroke="none" />
+    </Icon>
+  )
+}
+
+export function TagsIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19" />
+      <path d="M9.59 5.59A2 2 0 0 0 8.17 5H3a1 1 0 0 0-1 1v5.17a2 2 0 0 0 .59 1.42l5.7 5.7a2.43 2.43 0 0 0 3.42 0l5.58-5.58a2.43 2.43 0 0 0 0-3.42Z" />
+      <circle cx="6.5" cy="9.5" r="1.1" fill="currentColor" stroke="none" />
+    </Icon>
+  )
+}
+
+export function IdCardIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+      <circle cx="8.5" cy="10.5" r="2.2" />
+      <path d="M5 16.2c.5-1.5 1.9-2.4 3.5-2.4s3 .9 3.5 2.4" />
+      <path d="M14.5 9.5h4" />
+      <path d="M14.5 13h4" />
+      <path d="M14.5 16.2h2.6" />
+    </Icon>
+  )
+}
+
+export function PercentIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M19 5 5 19" />
+      <circle cx="6.5" cy="6.5" r="2.5" />
+      <circle cx="17.5" cy="17.5" r="2.5" />
+    </Icon>
+  )
+}
+
+export function BellRingIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M10.27 21a2 2 0 0 0 3.46 0" />
+      <path d="M22 8c0-2.3-.8-4.3-2-6" />
+      <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
+      <path d="M4 2C2.8 3.7 2 5.7 2 8" />
+    </Icon>
+  )
+}
+
+export function LayersIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+      <path d="m3 12 9 4.5 9-4.5" />
+      <path d="m3 16.5 9 4.5 9-4.5" />
+    </Icon>
+  )
+}
+
+export function PackageIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="m7.5 4.27 9 5.15" />
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </Icon>
+  )
+}
+
+export function WorkflowIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="8" height="8" rx="2" />
+      <path d="M7 11v4a2 2 0 0 0 2 2h4" />
+      <rect x="13" y="13" width="8" height="8" rx="2" />
+    </Icon>
+  )
+}
+
+export function PrinterIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+      <rect x="6" y="14" width="12" height="8" rx="1.2" />
+    </Icon>
+  )
+}
+
+export function LayoutTemplateIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="18" height="7" rx="1.5" />
+      <rect x="3" y="14" width="9" height="7" rx="1.5" />
+      <rect x="16" y="14" width="5" height="7" rx="1.5" />
+    </Icon>
+  )
+}
+
+export function PlugIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12 22v-5" />
+      <path d="M9 8V2" />
+      <path d="M15 8V2" />
+      <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+    </Icon>
+  )
+}
+
+export function KeyIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M2.59 17.41A2 2 0 0 0 2 18.83V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.17a2 2 0 0 0 1.42-.59l.81-.81a6.5 6.5 0 1 0-4-4Z" />
+      <circle cx="16.5" cy="7.5" r="1.1" fill="currentColor" stroke="none" />
+    </Icon>
+  )
+}
+
+export function BotIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12 8V4H8" />
+      <rect x="4" y="8" width="16" height="12" rx="3" />
+      <path d="M2 14h2" />
+      <path d="M20 14h2" />
+      <path d="M15 13v2" />
+      <path d="M9 13v2" />
+    </Icon>
+  )
+}
+
+export function SmartphoneIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </Icon>
+  )
+}

@@ -1,0 +1,19 @@
+# Standalone backend service.
+# From this folder:  docker compose up -d --build
+# (For the full stack, use the docker-compose.yml in the repository root.)
+name: lb-backend
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lb-backend:latest
+    container_name: lb-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 5000
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Calculator from './Calculator.jsx'
 import CompanySwitcher from './CompanySwitcher.jsx'
 import DashboardOverview from './DashboardOverview.jsx'
+import SettingsModule from './settings/SettingsModule.jsx'
+import { SETTINGS_ITEMS, SETTINGS_NAV_GROUPS } from './settings/nav.js'
 import Logo from './Logo.jsx'
 import Onboarding from './Onboarding.jsx'
 import {
@@ -1071,6 +1073,8 @@ export default function Dashboard({
   onLogout,
 }) {
   const [activeView, setActiveView] = useState('dashboard')
+  const [settingsTarget, setSettingsTarget] = useState(null)
+  const [settingsSection, setSettingsSection] = useState('company-profile')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [panelId, setPanelId] = useState(null)
@@ -1193,6 +1197,7 @@ export default function Dashboard({
   }
 
   const go = (view) => {
+    setSettingsTarget(null)
     setActiveView(view)
     setMobileNavOpen(false)
     setCompanyMenuOpen(false)
@@ -1267,8 +1272,32 @@ export default function Dashboard({
 
   const handleManageYears = () => {
     setCompanyMenuOpen(false)
+    setSettingsSection('company-profile')
+    setSettingsTarget({ section: 'company-profile', tab: 'financial-year', nonce: Date.now() })
     setActiveView('settings')
-    showToast('Financial year settings are coming soon')
+    setMobileNavOpen(false)
+    setCalcOpen(false)
+    setThemeMenuOpen(false)
+    setPanelId(null)
+    setPanelSearch('')
+  }
+
+  // Settings sections live in the sidebar fly-out (no second sidebar inside the view).
+  const handleSettingsSection = (id) => {
+    if (!id) return
+    const narrow = window.matchMedia('(max-width: 900px)').matches
+    setSettingsSection(id)
+    setSettingsTarget({ section: id, nonce: Date.now() })
+    setActiveView('settings')
+    setCompanyMenuOpen(false)
+    setCalcOpen(false)
+    setThemeMenuOpen(false)
+    window.scrollTo({ top: 0 })
+    if (narrow) {
+      setMobileNavOpen(false)
+      setPanelId(null)
+      setPanelSearch('')
+    }
   }
 
   const handleAccessCompany = (nextCompany) => {
@@ -1314,6 +1343,10 @@ export default function Dashboard({
     }
     if (!item.view) return
 
+    if (item.view === 'settings') {
+      setSettingsSection('company-profile')
+      setSettingsTarget(null)
+    }
     go(item.view)
     if (window.matchMedia('(max-width: 900px)').matches) {
       setPanelId(null)
@@ -1379,6 +1412,7 @@ export default function Dashboard({
         ? NAV_MENUS[panelId] || null
         : null
   const PanelIcon = panelDefinition?.icon
+  const isSettingsPanel = panelId === 'settings'
   const panelQuery = panelSearch.trim().toLowerCase()
   const visibleGroups = panelDefinition
     ? panelDefinition.groups
@@ -1390,6 +1424,14 @@ export default function Dashboard({
         }))
         .filter((group) => group.items.length > 0)
     : []
+  const visibleSettingsGroups = panelQuery
+    ? SETTINGS_NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          `${item.label} ${group.title}`.toLowerCase().includes(panelQuery),
+        ),
+      })).filter((group) => group.items.length > 0)
+    : SETTINGS_NAV_GROUPS
 
   const renderNavButton = (item) => {
     const Icon = item.icon
@@ -1637,7 +1679,12 @@ export default function Dashboard({
               <span className="sub-head-icon" aria-hidden="true">
                 <PanelIcon size={20} />
               </span>
-              <h2 className="sub-title">{panelDefinition.title}</h2>
+              <div className="sub-title-wrap">
+                <h2 className="sub-title">{panelDefinition.title}</h2>
+                {isSettingsPanel && (
+                  <span className="sub-kicker">Company Settings · {SETTINGS_ITEMS.length} sections</span>
+                )}
+              </div>
               <button
                 type="button"
                 className="sub-close"
@@ -1655,8 +1702,12 @@ export default function Dashboard({
                 type="text"
                 value={panelSearch}
                 onChange={(event) => setPanelSearch(event.target.value)}
-                placeholder="Search menu..."
-                aria-label={`Search ${panelDefinition.title} menu`}
+                placeholder={isSettingsPanel ? 'Search settings...' : 'Search menu...'}
+                aria-label={
+                  isSettingsPanel
+                    ? 'Search settings'
+                    : `Search ${panelDefinition.title} menu`
+                }
               />
               {panelSearch && (
                 <button
@@ -1671,7 +1722,41 @@ export default function Dashboard({
             </div>
 
             <div className="sub-body">
-              {visibleGroups.length === 0 ? (
+              {isSettingsPanel ? (
+                visibleSettingsGroups.length === 0 ? (
+                  <p className="sub-empty">No settings match “{panelSearch.trim()}”.</p>
+                ) : (
+                  visibleSettingsGroups.map((group) => (
+                    <div className="sub-group" key={group.id}>
+                      <p className="sub-group-label">{group.title}</p>
+                      <ul className="sub-list">
+                        {group.items.map((item) => {
+                          const active = activeView === 'settings' && settingsSection === item.id
+                          const SectionIcon = item.icon
+                          return (
+                            <li
+                              key={item.id}
+                              className={`sub-item-row${active ? ' is-active' : ''}`}
+                            >
+                              <button
+                                type="button"
+                                className={`sub-item is-settings${active ? ' is-active' : ''}`}
+                                onClick={() => handleSettingsSection(item.id)}
+                                aria-current={active ? 'page' : undefined}
+                                data-section={item.id}
+                                title={item.label}
+                              >
+                                <SectionIcon size={17} />
+                                <span className="sub-item-label">{item.label}</span>
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  ))
+                )
+              ) : visibleGroups.length === 0 ? (
                 <p className="sub-empty">
                   {panelDefinition.emptyMessage && !panelQuery
                     ? panelDefinition.emptyMessage
@@ -1757,7 +1842,18 @@ export default function Dashboard({
               onBack={() => go('dashboard')}
             />
           )}
-          {!isDashboard && !isProfile && (
+          {activeView === 'settings' && (
+            <SettingsModule
+              key={company.id}
+              company={company}
+              user={user}
+              toast={showToast}
+              target={settingsTarget}
+              section={settingsSection}
+              onSectionChange={setSettingsSection}
+            />
+          )}
+          {!isDashboard && !isProfile && activeView !== 'settings' && (
             <PlaceholderView viewId={activeView} onBack={() => go('dashboard')} />
           )}
         </main>
