@@ -149,9 +149,30 @@ Full-screen page opened from **Switch Company**:
 
 ### Dashboard workspace
 
-- Icon sidebar: Favourites, Dashboard, Invoices, Purchases, Customers, Expenses, Calculator,
-  Products, Settings, plus Profile and Help at the bottom (becomes a slide-in drawer with
-  backdrop ≤900px; collapsible on desktop).
+- Icon rail: Favourites, Dashboard, **Sales** (invoices), Purchases, Customers, Expenses,
+  Calculator, Products, Settings, plus Profile and Help at the bottom (becomes a slide-in drawer
+  with backdrop ≤900px; collapsible on desktop).
+- **Fly-out menu panel** — clicking any rail icon opens a second sidebar panel next to the rail
+  (Laabam-style): header with section icon, title and close (X), `Search menu...` box, grouped
+  menu items with icons and an active-item highlight, and `Quick actions` with `+` items.
+  Clicking the same icon again, X, Escape or the mobile backdrop closes it; on phones it slides
+  over the drawer and closes after you pick an item. Every icon has its own menu:
+  - **Sales** — Dashboard, Documents (Quotations, Estimates, Sales Orders, From Customers,
+    Delivery Orders, Proforma Invoice, Sales Invoices) and Quick actions (New Quotation,
+    Create Invoice); items marked with a star can be pinned.
+  - **Dashboard** — Overview, Reports (Sales Report, Purchase Report, Profit & Loss, Cash Flow)
+    and quick actions.
+  - **Purchases, Customers, Expenses, Products** — Dashboard item, section documents/parties/
+    catalogue and quick actions.
+  - **Calculator** — Basic Calculator (opens the calculator popup), GST Calculator, TDS
+    Calculator.
+  - **Settings** — Workspace (Business Settings, Company Profile, Financial Year, Team & Access)
+    and Books (Bank Accounts, Opening Balances, Journal Entries, Payments).
+  - **Profile** — My Profile, Switch Company, Log out. **Help** — Help & Support, Contact Support.
+  - **Favourites** — lists every pinned item (stars are saved in `lb_fav_menu`; Sales
+    Quotations, Sales Orders, Delivery Orders and Sales Invoices are pinned by default).
+- In light theme the rail icons use a strong slate colour (white on the active gradient button)
+  so they stay clearly visible, and the fly-out panel switches to a soft light surface.
 - **Dashboard** is a full business overview (all values are real zero / empty states until data
   exists — no fake numbers):
   - Header **Dashboard** + "Welcome! Here's your business overview." and the toolbar: **Period**
@@ -348,9 +369,10 @@ and the identity seeds were reseeded to the highest copied IDs:
 | `lb_company_id`            | Id of the active company (fallback: first company returned)           |
 | `lb_theme`                 | Theme preference: `light`, `dark` or `system` (default `dark`)        |
 | `lb_dash_hidden_sections`  | JSON array of dashboard section ids hidden from the overview          |
+| `lb_fav_menu`              | JSON array of pinned fly-out menu item ids shown in Favourites         |
 
-`lb_token` and `lb_company_id` are cleared on sign out; the theme preference and hidden dashboard
-sections are kept per browser.
+`lb_token` and `lb_company_id` are cleared on sign out; the theme preference, hidden dashboard
+sections and pinned menu items are kept per browser.
 
 ## Notes
 

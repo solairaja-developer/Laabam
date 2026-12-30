@@ -6,6 +6,7 @@ import Logo from './Logo.jsx'
 import Onboarding from './Onboarding.jsx'
 import {
   BanknoteIcon,
+  BarChartIcon,
   BellIcon,
   BookOpenIcon,
   BoxIcon,
@@ -22,22 +23,30 @@ import {
   EditIcon,
   ExpandIcon,
   FileTextIcon,
+  GridIcon,
   HelpCircleIcon,
   HomeIcon,
+  IndianRupeeIcon,
   LandmarkIcon,
+  LineChartIcon,
   LogOutIcon,
   MailIcon,
   MenuIcon,
   MonitorIcon,
   MoonIcon,
   PhoneIcon,
+  PieChartIcon,
+  PlusIcon,
   PowerIcon,
+  ReceiptIcon,
+  RefreshIcon,
   SearchIcon,
   SettingsIcon,
   ShieldIcon,
   StarIcon,
   SunIcon,
   SwitchIcon,
+  TrendingUpIcon,
   UserCircleIcon,
   UsersIcon,
   WalletIcon,
@@ -48,7 +57,7 @@ import { applyTheme, getStoredTheme, setStoredTheme, watchSystemTheme } from '..
 const NAV_MAIN = [
   { id: 'favorites', label: 'Favourites', icon: StarIcon },
   { id: 'dashboard', label: 'Dashboard', icon: HomeIcon },
-  { id: 'invoices', label: 'Invoices', icon: FileTextIcon },
+  { id: 'invoices', label: 'Sales', icon: FileTextIcon },
   { id: 'purchases', label: 'Purchases', icon: CartIcon },
   { id: 'customers', label: 'Customers', icon: UsersIcon },
   { id: 'expenses', label: 'Expenses', icon: BanknoteIcon },
@@ -61,6 +70,549 @@ const NAV_BOTTOM = [
   { id: 'profile', label: 'Profile', icon: UserCircleIcon },
   { id: 'help', label: 'Help', icon: HelpCircleIcon },
 ]
+
+// Each icon on the rail opens its own fly-out menu (title, groups and items).
+const NAV_MENUS = {
+  dashboard: {
+    title: 'Dashboard',
+    icon: HomeIcon,
+    groups: [
+      {
+        label: 'Overview',
+        items: [{ id: 'dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' }],
+      },
+      {
+        label: 'Reports',
+        items: [
+          { id: 'sales-report', label: 'Sales Report', icon: BarChartIcon, view: 'sales-report' },
+          {
+            id: 'purchase-report',
+            label: 'Purchase Report',
+            icon: LineChartIcon,
+            view: 'purchase-report',
+          },
+          { id: 'profit-loss', label: 'Profit & Loss', icon: PieChartIcon, view: 'profit-loss' },
+          { id: 'cash-flow', label: 'Cash Flow', icon: TrendingUpIcon, view: 'cash-flow' },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        items: [
+          {
+            id: 'dashboard-qa-invoice',
+            label: 'New Invoice',
+            icon: PlusIcon,
+            view: 'invoices',
+            quick: true,
+          },
+          {
+            id: 'dashboard-qa-expense',
+            label: 'Record Expense',
+            icon: PlusIcon,
+            view: 'add-expense',
+            quick: true,
+          },
+        ],
+      },
+    ],
+  },
+  invoices: {
+    title: 'Sales',
+    icon: FileTextIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [{ id: 'sales-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' }],
+      },
+      {
+        label: 'Documents',
+        items: [
+          {
+            id: 'quotations',
+            label: 'Quotations',
+            icon: FileTextIcon,
+            view: 'quotations',
+            favorite: true,
+          },
+          { id: 'estimates', label: 'Estimates', icon: FileTextIcon, view: 'estimates' },
+          {
+            id: 'sales-orders',
+            label: 'Sales Orders',
+            icon: FileTextIcon,
+            view: 'sales-orders',
+            favorite: true,
+          },
+          {
+            id: 'from-customers',
+            label: 'From Customers',
+            icon: DownloadIcon,
+            view: 'from-customers',
+          },
+          {
+            id: 'delivery-orders',
+            label: 'Delivery Orders',
+            icon: CartIcon,
+            view: 'delivery-orders',
+            favorite: true,
+          },
+          {
+            id: 'proforma-invoice',
+            label: 'Proforma Invoice',
+            icon: FileTextIcon,
+            view: 'proforma-invoice',
+          },
+          {
+            id: 'invoices',
+            label: 'Sales Invoices',
+            icon: FileTextIcon,
+            view: 'invoices',
+            favorite: true,
+          },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        items: [
+          {
+            id: 'sales-qa-quotation',
+            label: 'New Quotation',
+            icon: PlusIcon,
+            view: 'quotations',
+            quick: true,
+          },
+          {
+            id: 'sales-qa-invoice',
+            label: 'Create Invoice',
+            icon: PlusIcon,
+            view: 'invoices',
+            quick: true,
+          },
+        ],
+      },
+    ],
+  },
+  purchases: {
+    title: 'Purchases',
+    icon: CartIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [
+          { id: 'purchases-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
+        ],
+      },
+      {
+        label: 'Documents',
+        items: [
+          {
+            id: 'purchase-orders',
+            label: 'Purchase Orders',
+            icon: CartIcon,
+            view: 'purchase-orders',
+            favorite: true,
+          },
+          {
+            id: 'purchase-invoices',
+            label: 'Purchase Invoices',
+            icon: FileTextIcon,
+            view: 'purchase-invoices',
+            favorite: true,
+          },
+          {
+            id: 'purchase-returns',
+            label: 'Purchase Returns',
+            icon: DownloadIcon,
+            view: 'purchase-returns',
+          },
+          {
+            id: 'vendor-payments',
+            label: 'Vendor Payments',
+            icon: CreditCardIcon,
+            view: 'vendor-payments',
+          },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        items: [
+          {
+            id: 'purchases-qa-order',
+            label: 'New Purchase Order',
+            icon: PlusIcon,
+            view: 'purchase-orders',
+            quick: true,
+          },
+          {
+            id: 'purchases-qa-bill',
+            label: 'Record Purchase',
+            icon: PlusIcon,
+            view: 'purchase-invoices',
+            quick: true,
+          },
+        ],
+      },
+    ],
+  },
+  customers: {
+    title: 'Customers',
+    icon: UsersIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [
+          { id: 'customers-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
+        ],
+      },
+      {
+        label: 'Parties',
+        items: [
+          {
+            id: 'customers',
+            label: 'All Customers',
+            icon: UsersIcon,
+            view: 'customers',
+            favorite: true,
+          },
+          { id: 'add-customer', label: 'Add Customer', icon: PlusIcon, view: 'add-customer' },
+          {
+            id: 'customer-ledger',
+            label: 'Customer Ledger',
+            icon: BookOpenIcon,
+            view: 'customer-ledger',
+          },
+          {
+            id: 'receivables',
+            label: 'Receivables',
+            icon: IndianRupeeIcon,
+            view: 'receivables',
+          },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        items: [
+          {
+            id: 'customers-qa-invoice',
+            label: 'New Sales Invoice',
+            icon: PlusIcon,
+            view: 'invoices',
+            quick: true,
+          },
+          {
+            id: 'customers-qa-payment',
+            label: 'Record Payment',
+            icon: PlusIcon,
+            view: 'payments',
+            quick: true,
+          },
+        ],
+      },
+    ],
+  },
+  expenses: {
+    title: 'Expenses',
+    icon: BanknoteIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [
+          { id: 'expenses-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
+        ],
+      },
+      {
+        label: 'Expenses',
+        items: [
+          {
+            id: 'expenses',
+            label: 'All Expenses',
+            icon: BanknoteIcon,
+            view: 'expenses',
+            favorite: true,
+          },
+          { id: 'add-expense', label: 'Add Expense', icon: ReceiptIcon, view: 'add-expense' },
+          {
+            id: 'expense-categories',
+            label: 'Expense Categories',
+            icon: GridIcon,
+            view: 'expense-categories',
+          },
+          {
+            id: 'recurring-expenses',
+            label: 'Recurring Expenses',
+            icon: RefreshIcon,
+            view: 'recurring-expenses',
+          },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        items: [
+          {
+            id: 'expenses-qa-record',
+            label: 'Record Expense',
+            icon: PlusIcon,
+            view: 'add-expense',
+            quick: true,
+          },
+          {
+            id: 'expenses-qa-scan',
+            label: 'Scan a Bill',
+            icon: PlusIcon,
+            view: 'add-expense',
+            quick: true,
+          },
+        ],
+      },
+    ],
+  },
+  calculator: {
+    title: 'Calculator',
+    icon: CalculatorIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [
+          { id: 'calculator-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
+        ],
+      },
+      {
+        label: 'Calculators',
+        items: [
+          {
+            id: 'basic-calculator',
+            label: 'Basic Calculator',
+            icon: CalculatorIcon,
+            action: 'calculator',
+          },
+          {
+            id: 'gst-calculator',
+            label: 'GST Calculator',
+            icon: CalculatorIcon,
+            view: 'gst-calculator',
+          },
+          {
+            id: 'tds-calculator',
+            label: 'TDS Calculator',
+            icon: CalculatorIcon,
+            view: 'tds-calculator',
+          },
+        ],
+      },
+    ],
+  },
+  products: {
+    title: 'Products',
+    icon: BoxIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [
+          { id: 'products-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
+        ],
+      },
+      {
+        label: 'Catalogue',
+        items: [
+          {
+            id: 'products',
+            label: 'Products & Services',
+            icon: BoxIcon,
+            view: 'products',
+            favorite: true,
+          },
+          { id: 'add-product', label: 'Add Product', icon: PlusIcon, view: 'add-product' },
+          {
+            id: 'product-categories',
+            label: 'Product Categories',
+            icon: GridIcon,
+            view: 'product-categories',
+          },
+          {
+            id: 'price-lists',
+            label: 'Price Lists',
+            icon: IndianRupeeIcon,
+            view: 'price-lists',
+          },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        items: [
+          {
+            id: 'products-qa-add',
+            label: 'Add Product',
+            icon: PlusIcon,
+            view: 'add-product',
+            quick: true,
+          },
+          {
+            id: 'products-qa-price',
+            label: 'New Price List',
+            icon: PlusIcon,
+            view: 'price-lists',
+            quick: true,
+          },
+        ],
+      },
+    ],
+  },
+  settings: {
+    title: 'Settings',
+    icon: SettingsIcon,
+    groups: [
+      {
+        label: 'Workspace',
+        items: [
+          {
+            id: 'settings',
+            label: 'Business Settings',
+            icon: SettingsIcon,
+            view: 'settings',
+            favorite: true,
+          },
+          {
+            id: 'settings-profile',
+            label: 'Company Profile',
+            icon: BuildingIcon,
+            view: 'profile',
+          },
+          {
+            id: 'settings-fy',
+            label: 'Financial Year',
+            icon: CalendarIcon,
+            action: 'manage-years',
+          },
+          { id: 'settings-team', label: 'Team & Access', icon: UsersIcon, view: 'team' },
+        ],
+      },
+      {
+        label: 'Books',
+        items: [
+          {
+            id: 'settings-bank',
+            label: 'Bank Accounts',
+            icon: LandmarkIcon,
+            view: 'bank-accounts',
+          },
+          {
+            id: 'settings-opening',
+            label: 'Opening Balances',
+            icon: WalletIcon,
+            view: 'opening-balances',
+          },
+          {
+            id: 'settings-journal',
+            label: 'Journal Entries',
+            icon: BookOpenIcon,
+            view: 'journal',
+          },
+          { id: 'settings-payments', label: 'Payments', icon: CreditCardIcon, view: 'payments' },
+        ],
+      },
+    ],
+  },
+  profile: {
+    title: 'Profile',
+    icon: UserCircleIcon,
+    groups: [
+      {
+        label: 'Account',
+        items: [
+          { id: 'profile', label: 'My Profile', icon: UserCircleIcon, view: 'profile' },
+          {
+            id: 'profile-switch',
+            label: 'Switch Company',
+            icon: SwitchIcon,
+            action: 'switch-company',
+          },
+          { id: 'profile-logout', label: 'Log out', icon: LogOutIcon, action: 'logout' },
+        ],
+      },
+    ],
+  },
+  help: {
+    title: 'Help',
+    icon: HelpCircleIcon,
+    groups: [
+      {
+        label: 'Support',
+        items: [
+          { id: 'help', label: 'Help & Support', icon: HelpCircleIcon, view: 'help' },
+          {
+            id: 'contact-support',
+            label: 'Contact Support',
+            icon: PhoneIcon,
+            action: 'contact-support',
+          },
+        ],
+      },
+    ],
+  },
+}
+
+const FAVOURITES_KEY = 'lb_fav_menu'
+const DEFAULT_FAVOURITES = ['quotations', 'sales-orders', 'delivery-orders', 'invoices']
+
+// Flat lookup of every menu item that can be pinned to the Favourites panel.
+const FAVOURITE_ITEMS = {}
+Object.values(NAV_MENUS).forEach((menu) => {
+  menu.groups.forEach((group) => {
+    group.items.forEach((item) => {
+      if (item.favorite) FAVOURITE_ITEMS[item.id] = item
+    })
+  })
+})
+
+function getStoredFavourites() {
+  try {
+    const raw = localStorage.getItem(FAVOURITES_KEY)
+    if (!raw) return DEFAULT_FAVOURITES
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      const valid = parsed.filter((id) => typeof id === 'string' && FAVOURITE_ITEMS[id])
+      return valid
+    }
+  } catch {
+    // Ignore storage errors and fall back to the defaults.
+  }
+  return DEFAULT_FAVOURITES
+}
+
+function storeFavourites(ids) {
+  try {
+    localStorage.setItem(FAVOURITES_KEY, JSON.stringify(ids))
+  } catch {
+    // Storage can be unavailable; favourites still work for this session.
+  }
+}
+
+// Which rail icon lights up for a page when no fly-out panel is open.
+const SECTION_VIEWS = {
+  dashboard: ['dashboard', 'sales-report', 'purchase-report', 'profit-loss', 'cash-flow'],
+  invoices: [
+    'invoices',
+    'quotations',
+    'estimates',
+    'sales-orders',
+    'from-customers',
+    'delivery-orders',
+    'proforma-invoice',
+  ],
+  purchases: [
+    'purchases',
+    'purchase-orders',
+    'purchase-invoices',
+    'purchase-returns',
+    'vendor-payments',
+  ],
+  customers: ['customers', 'add-customer', 'customer-ledger', 'receivables'],
+  expenses: ['expenses', 'add-expense', 'expense-categories', 'recurring-expenses'],
+  calculator: ['calculator', 'gst-calculator', 'tds-calculator'],
+  products: ['products', 'add-product', 'product-categories', 'price-lists'],
+  settings: ['settings', 'team', 'bank-accounts', 'opening-balances', 'journal', 'payments'],
+  profile: ['profile'],
+  help: ['help'],
+}
 
 const THEME_OPTIONS = [
   {
@@ -90,9 +642,134 @@ const VIEW_META = {
     description: 'Pin your favourite tools and reports here for quick access.',
   },
   invoices: {
-    label: 'Invoices',
+    label: 'Sales Invoices',
     icon: FileTextIcon,
-    description: 'Create, send and track professional invoices in seconds.',
+    description: 'Create, send and track professional sales invoices in seconds.',
+  },
+  quotations: {
+    label: 'Quotations',
+    icon: FileTextIcon,
+    description: 'Send price quotes to customers and convert them into invoices.',
+  },
+  estimates: {
+    label: 'Estimates',
+    icon: FileTextIcon,
+    description: 'Share cost estimates with customers before the work begins.',
+  },
+  'sales-orders': {
+    label: 'Sales Orders',
+    icon: FileTextIcon,
+    description: 'Confirm customer orders and track them until they are invoiced.',
+  },
+  'from-customers': {
+    label: 'From Customers',
+    icon: DownloadIcon,
+    description: 'Orders and requests your customers send you appear here.',
+  },
+  'delivery-orders': {
+    label: 'Delivery Orders',
+    icon: CartIcon,
+    description: 'Create delivery notes and record goods handed over to customers.',
+  },
+  'proforma-invoice': {
+    label: 'Proforma Invoice',
+    icon: FileTextIcon,
+    description: 'Raise proforma invoices for advances and approvals.',
+  },
+  'purchase-orders': {
+    label: 'Purchase Orders',
+    icon: CartIcon,
+    description: 'Send purchase orders to suppliers and track deliveries.',
+  },
+  'purchase-invoices': {
+    label: 'Purchase Invoices',
+    icon: FileTextIcon,
+    description: 'Record supplier bills with GST and track what you owe.',
+  },
+  'purchase-returns': {
+    label: 'Purchase Returns',
+    icon: DownloadIcon,
+    description: 'Return goods to suppliers and adjust your purchase bills.',
+  },
+  'vendor-payments': {
+    label: 'Vendor Payments',
+    icon: CreditCardIcon,
+    description: 'Record payments made to suppliers against purchase bills.',
+  },
+  'customer-ledger': {
+    label: 'Customer Ledger',
+    icon: BookOpenIcon,
+    description: 'See every invoice and payment for a customer in one statement.',
+  },
+  receivables: {
+    label: 'Receivables',
+    icon: IndianRupeeIcon,
+    description: 'Track money your customers still owe you and follow up on dues.',
+  },
+  'add-customer': {
+    label: 'Add Customer',
+    icon: UsersIcon,
+    description: 'Save a customer with GSTIN, billing address and contact details.',
+  },
+  'add-expense': {
+    label: 'Add Expense',
+    icon: ReceiptIcon,
+    description: 'Record a business expense with category, GST and payment mode.',
+  },
+  'expense-categories': {
+    label: 'Expense Categories',
+    icon: GridIcon,
+    description: 'Group your expenses so reports and budgets stay clear.',
+  },
+  'recurring-expenses': {
+    label: 'Recurring Expenses',
+    icon: RefreshIcon,
+    description: 'Set up rent, subscriptions and other bills that repeat every month.',
+  },
+  'gst-calculator': {
+    label: 'GST Calculator',
+    icon: CalculatorIcon,
+    description: 'Add or remove GST at any rate and split CGST, SGST and IGST.',
+  },
+  'tds-calculator': {
+    label: 'TDS Calculator',
+    icon: CalculatorIcon,
+    description: 'Work out TDS on payments at the applicable section rates.',
+  },
+  'add-product': {
+    label: 'Add Product',
+    icon: BoxIcon,
+    description: 'Add a product or service with price, GST rate and HSN/SAC code.',
+  },
+  'product-categories': {
+    label: 'Product Categories',
+    icon: GridIcon,
+    description: 'Organise your products and services into clean groups.',
+  },
+  'price-lists': {
+    label: 'Price Lists',
+    icon: IndianRupeeIcon,
+    description: 'Create rate lists for different customers and sale types.',
+  },
+  'sales-report': {
+    label: 'Sales Report',
+    icon: BarChartIcon,
+    description: 'See sales by customer, product and period at a glance.',
+  },
+  'purchase-report': {
+    label: 'Purchase Report',
+    icon: LineChartIcon,
+    description: 'Review purchases by supplier, category and period.',
+  },
+  'profit-loss': {
+    label: 'Profit & Loss',
+    icon: PieChartIcon,
+    description: 'Check your income and expenses to see the profit for the period.',
+  },
+  'cash-flow': {
+    label: 'Cash Flow',
+    icon: TrendingUpIcon,
+    description: 'Follow money coming in and going out of your business.',
   },
   purchases: {
     label: 'Purchases',
@@ -396,6 +1073,9 @@ export default function Dashboard({
   const [activeView, setActiveView] = useState('dashboard')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const [panelId, setPanelId] = useState(null)
+  const [panelSearch, setPanelSearch] = useState('')
+  const [favIds, setFavIds] = useState(getStoredFavourites)
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false)
   const [calcOpen, setCalcOpen] = useState(false)
   const [themeMenuOpen, setThemeMenuOpen] = useState(false)
@@ -491,6 +1171,21 @@ export default function Dashboard({
     }
   }, [calcOpen])
 
+  // Escape closes the fly-out menu panel.
+  useEffect(() => {
+    if (!panelId) return undefined
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setPanelId(null)
+        setPanelSearch('')
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [panelId])
+
   const showToast = (message) => {
     clearTimeout(toastTimer.current)
     setToast(message)
@@ -507,10 +1202,47 @@ export default function Dashboard({
 
   const toggleSidebar = () => {
     if (window.matchMedia('(max-width: 900px)').matches) {
-      setMobileNavOpen((open) => !open)
+      if (mobileNavOpen) {
+        setMobileNavOpen(false)
+        setPanelId(null)
+        setPanelSearch('')
+      } else {
+        setMobileNavOpen(true)
+      }
     } else {
       setCollapsed((value) => !value)
     }
+  }
+
+  const togglePanel = (id) => {
+    setCompanyMenuOpen(false)
+    setCalcOpen(false)
+    setThemeMenuOpen(false)
+    setPanelSearch('')
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      setMobileNavOpen(true)
+      setPanelId(id)
+      return
+    }
+    setPanelId((current) => (current === id ? null : id))
+  }
+
+  const closePanel = () => {
+    setPanelId(null)
+    setPanelSearch('')
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      setMobileNavOpen(false)
+    }
+  }
+
+  const toggleFavourite = (id) => {
+    setFavIds((current) => {
+      const next = current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id]
+      storeFavourites(next)
+      return next
+    })
   }
 
   const toggleFullscreen = async () => {
@@ -525,6 +1257,8 @@ export default function Dashboard({
   const openSwitcher = () => {
     setCompanyMenuOpen(false)
     setMobileNavOpen(false)
+    setPanelId(null)
+    setPanelSearch('')
     setCalcOpen(false)
     setThemeMenuOpen(false)
     setAddingCompany(false)
@@ -551,6 +1285,40 @@ export default function Dashboard({
     setActiveView('dashboard')
     onCompanyCreated(created)
     showToast(`${created.name} is ready`)
+  }
+
+  const handleMenuItem = (item) => {
+    if (item.action === 'calculator') {
+      setPanelId(null)
+      setPanelSearch('')
+      if (window.matchMedia('(max-width: 900px)').matches) setMobileNavOpen(false)
+      setCalcOpen(true)
+      return
+    }
+    if (item.action === 'switch-company') {
+      openSwitcher()
+      return
+    }
+    if (item.action === 'logout') {
+      onLogout()
+      return
+    }
+    if (item.action === 'manage-years') {
+      if (window.matchMedia('(max-width: 900px)').matches) closePanel()
+      handleManageYears()
+      return
+    }
+    if (item.action === 'contact-support') {
+      showToast('Support chat is coming soon')
+      return
+    }
+    if (!item.view) return
+
+    go(item.view)
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      setPanelId(null)
+      setPanelSearch('')
+    }
   }
 
   const toastNode = toast ? (
@@ -594,17 +1362,50 @@ export default function Dashboard({
       ? 'Profile'
       : (VIEW_META[activeView]?.label ?? 'Dashboard')
 
+  const panelDefinition =
+    panelId === 'favorites'
+      ? {
+          title: 'Favourites',
+          icon: StarIcon,
+          emptyMessage: 'No favourites yet. Tap the star beside any menu item to pin it here.',
+          groups: [
+            {
+              label: 'Pinned items',
+              items: favIds.map((id) => FAVOURITE_ITEMS[id]).filter(Boolean),
+            },
+          ],
+        }
+      : panelId
+        ? NAV_MENUS[panelId] || null
+        : null
+  const PanelIcon = panelDefinition?.icon
+  const panelQuery = panelSearch.trim().toLowerCase()
+  const visibleGroups = panelDefinition
+    ? panelDefinition.groups
+        .map((group) => ({
+          ...group,
+          items: panelQuery
+            ? group.items.filter((item) => item.label.toLowerCase().includes(panelQuery))
+            : group.items,
+        }))
+        .filter((group) => group.items.length > 0)
+    : []
+
   const renderNavButton = (item) => {
     const Icon = item.icon
-    const active = activeView === item.id
+    const panelOpen = panelId === item.id
+    const sectionCurrent =
+      panelId === null && Boolean(SECTION_VIEWS[item.id]?.includes(activeView))
     return (
       <button
         key={item.id}
         type="button"
-        className={`side-btn${active ? ' is-active' : ''}`}
-        onClick={() => go(item.id)}
+        className={`side-btn${panelOpen ? ' is-active' : ''}${sectionCurrent ? ' is-current' : ''}`}
+        onClick={() => togglePanel(item.id)}
         aria-label={item.label}
-        aria-current={active ? 'page' : undefined}
+        aria-expanded={panelOpen}
+        aria-controls="dashboard-sub-sidebar"
+        aria-current={sectionCurrent ? 'page' : undefined}
         data-tip={item.label}
       >
         <Icon size={22} />
@@ -812,7 +1613,11 @@ export default function Dashboard({
             <button
               type="button"
               className="sidebar-close"
-              onClick={() => setMobileNavOpen(false)}
+              onClick={() => {
+                setMobileNavOpen(false)
+                setPanelId(null)
+                setPanelSearch('')
+              }}
               aria-label="Close navigation"
             >
               <XIcon size={20} />
@@ -822,10 +1627,115 @@ export default function Dashboard({
           <div className="sidebar-group sidebar-bottom">{NAV_BOTTOM.map(renderNavButton)}</div>
         </aside>
 
+        {panelDefinition && (
+          <aside
+            className="sub-sidebar"
+            id="dashboard-sub-sidebar"
+            aria-label={`${panelDefinition.title} menu`}
+          >
+            <div className="sub-head">
+              <span className="sub-head-icon" aria-hidden="true">
+                <PanelIcon size={20} />
+              </span>
+              <h2 className="sub-title">{panelDefinition.title}</h2>
+              <button
+                type="button"
+                className="sub-close"
+                onClick={closePanel}
+                aria-label={`Close ${panelDefinition.title} menu`}
+                title="Close menu"
+              >
+                <XIcon size={19} />
+              </button>
+            </div>
+
+            <div className="sub-search">
+              <SearchIcon size={16} />
+              <input
+                type="text"
+                value={panelSearch}
+                onChange={(event) => setPanelSearch(event.target.value)}
+                placeholder="Search menu..."
+                aria-label={`Search ${panelDefinition.title} menu`}
+              />
+              {panelSearch && (
+                <button
+                  type="button"
+                  className="sub-search-clear"
+                  onClick={() => setPanelSearch('')}
+                  aria-label="Clear search"
+                >
+                  <XIcon size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="sub-body">
+              {visibleGroups.length === 0 ? (
+                <p className="sub-empty">
+                  {panelDefinition.emptyMessage && !panelQuery
+                    ? panelDefinition.emptyMessage
+                    : `No menu items match “${panelSearch.trim()}”.`}
+                </p>
+              ) : (
+                visibleGroups.map((group) => (
+                  <div className="sub-group" key={group.label}>
+                    <p className="sub-group-label">{group.label}</p>
+                    <ul className="sub-list">
+                      {group.items.map((item) => {
+                        const ItemIcon = item.icon
+                        const active =
+                          !item.quick && !item.action && activeView === item.view
+                        const starred = Boolean(item.favorite && favIds.includes(item.id))
+                        return (
+                          <li
+                            key={item.id}
+                            className={`sub-item-row${active ? ' is-active' : ''}`}
+                          >
+                            <button
+                              type="button"
+                              className={`sub-item${active ? ' is-active' : ''}${item.quick ? ' is-quick' : ''}`}
+                              onClick={() => handleMenuItem(item)}
+                              aria-current={active ? 'page' : undefined}
+                            >
+                              <ItemIcon size={17} />
+                              <span className="sub-item-label">{item.label}</span>
+                            </button>
+                            {item.favorite && (
+                              <button
+                                type="button"
+                                className={`sub-star${starred ? ' is-on' : ''}`}
+                                onClick={() => toggleFavourite(item.id)}
+                                aria-label={
+                                  starred
+                                    ? `Remove ${item.label} from favourites`
+                                    : `Add ${item.label} to favourites`
+                                }
+                                aria-pressed={starred}
+                                title={starred ? 'Remove from favourites' : 'Add to favourites'}
+                              >
+                                <StarIcon size={15} fill={starred ? 'currentColor' : 'none'} />
+                              </button>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        )}
+
         <button
           type="button"
           className={`sidebar-backdrop${mobileNavOpen ? ' is-visible' : ''}`}
-          onClick={() => setMobileNavOpen(false)}
+          onClick={() => {
+            setMobileNavOpen(false)
+            setPanelId(null)
+            setPanelSearch('')
+          }}
           aria-label="Close navigation"
           tabIndex={mobileNavOpen ? 0 : -1}
         />
