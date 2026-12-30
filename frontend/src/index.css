@@ -1,0 +1,282 @@
+:root {
+  --font-sans:
+    'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Surfaces — slate navy */
+  --bg: #0b1425;
+  --bg-2: #0e192e;
+  --surface: #121e35;
+  --panel: #17253f;
+  --card: #1a2945;
+  --card-hover: #1f3152;
+  --field: #0e1a30;
+  --border: #243759;
+  --border-strong: #35507e;
+
+  /* Text */
+  --text: #f8fafc;
+  --text-soft: #d5e0f1;
+  --muted: #8fa2bf;
+  --dim: #65799a;
+
+  /* Brand — ocean cyan + blue */
+  --cyan-200: #a5f3fc;
+  --cyan-300: #67e8f9;
+  --cyan-400: #22d3ee;
+  --cyan-500: #06b6d4;
+  --cyan-soft: rgba(34, 211, 238, 0.12);
+  --cyan-border: rgba(34, 211, 238, 0.32);
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --primary-soft: rgba(59, 130, 246, 0.14);
+  --primary-ring: rgba(59, 130, 246, 0.3);
+
+  /* Accents */
+  --purple-300: #c4b5fd;
+  --purple-soft: rgba(167, 139, 250, 0.14);
+  --purple-border: rgba(167, 139, 250, 0.34);
+  --orange-400: #fb923c;
+
+  /* Status */
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.1);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.1);
+  --success-border: rgba(52, 211, 153, 0.32);
+  --warning: #fbbf24;
+
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+
+  --shadow-card:
+    0 40px 90px -42px rgba(2, 6, 23, 0.9), 0 20px 44px -26px rgba(2, 6, 23, 0.85);
+  --shadow-soft: 0 20px 44px -26px rgba(2, 6, 23, 0.85);
+  --shadow-pop: 0 28px 60px -22px rgba(2, 6, 23, 0.92);
+
+  /* Panel surfaces (theme-aware) */
+  --panel-grad: linear-gradient(180deg, #17263f, #132138);
+  --panel-border: #22385c;
+  --panel-shadow: 0 18px 40px -30px rgba(2, 6, 23, 0.9);
+  --card-current-grad: linear-gradient(180deg, #1b3050, #162744);
+
+  /* Dashboard data visualisation */
+  --track: rgba(148, 163, 184, 0.16);
+  --chart-grid: rgba(148, 163, 184, 0.14);
+  --chart-axis: rgba(148, 163, 184, 0.3);
+  --status-overdue: #f87171;
+  --status-unpaid: #fbbf24;
+  --status-partial: #60a5fa;
+  --status-paid: #34d399;
+  --status-draft: #94a3b8;
+  --tone-green: #34d399;
+  --tone-red: #f87171;
+  --tone-amber: #fbbf24;
+  --tone-blue: #60a5fa;
+  --tone-purple: #c4b5fd;
+  --tone-green-bg: rgba(52, 211, 153, 0.13);
+  --tone-red-bg: rgba(248, 113, 113, 0.13);
+  --tone-amber-bg: rgba(251, 191, 36, 0.13);
+  --tone-blue-bg: rgba(96, 165, 250, 0.14);
+  --tone-purple-bg: rgba(167, 139, 250, 0.14);
+  --chart-income: #34d399;
+  --chart-expense: #fb7185;
+  --chart-revenue: #22c55e;
+  --chart-inflow: #22c55e;
+  --chart-outflow: #f87171;
+  --chart-net: #60a5fa;
+
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------- Light theme ---------- */
+
+:root[data-theme='light'] {
+  --bg: #f2f5fa;
+  --bg-2: #eaeff7;
+  --surface: #ffffff;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --card-hover: #f3f6fb;
+  --field: #f8fafd;
+  --border: #e0e7f1;
+  --border-strong: #c4d0e1;
+
+  --text: #0f1c30;
+  --text-soft: #33445e;
+  --muted: #5d6e87;
+  --dim: #8494ab;
+
+  --cyan-200: #0c6c84;
+  --cyan-300: #0b7b93;
+  --cyan-400: #0891b2;
+  --cyan-500: #0e94b3;
+  --cyan-soft: rgba(8, 145, 178, 0.1);
+  --cyan-border: rgba(8, 145, 178, 0.28);
+  --blue-300: #1d4ed8;
+  --blue-400: #2563eb;
+  --blue-500: #2563eb;
+  --blue-600: #1d4ed8;
+  --blue-700: #1e40af;
+  --primary-soft: rgba(37, 99, 235, 0.1);
+  --primary-ring: rgba(37, 99, 235, 0.24);
+
+  --purple-300: #6d28d9;
+  --purple-soft: rgba(124, 58, 237, 0.08);
+  --purple-border: rgba(124, 58, 237, 0.24);
+  --orange-400: #c2410c;
+
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.07);
+  --danger-border: rgba(220, 38, 38, 0.28);
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.08);
+  --success-border: rgba(5, 150, 105, 0.28);
+  --warning: #b45309;
+
+  --shadow-card:
+    0 32px 70px -40px rgba(15, 23, 42, 0.28), 0 16px 36px -24px rgba(15, 23, 42, 0.16);
+  --shadow-soft: 0 16px 36px -26px rgba(15, 23, 42, 0.2);
+  --shadow-pop: 0 26px 54px -22px rgba(15, 23, 42, 0.26);
+
+  --panel-grad: linear-gradient(180deg, #ffffff, #fbfdff);
+  --panel-border: #e0e7f1;
+  --panel-shadow: 0 16px 36px -30px rgba(15, 23, 42, 0.22);
+  --card-current-grad: linear-gradient(180deg, #eff9ff, #e6f5fd);
+
+  --track: rgba(100, 116, 139, 0.14);
+  --chart-grid: rgba(100, 116, 139, 0.16);
+  --chart-axis: rgba(100, 116, 139, 0.34);
+  --status-overdue: #dc2626;
+  --status-unpaid: #d97706;
+  --status-partial: #2563eb;
+  --status-paid: #059669;
+  --status-draft: #64748b;
+  --tone-green: #059669;
+  --tone-red: #dc2626;
+  --tone-amber: #d97706;
+  --tone-blue: #2563eb;
+  --tone-purple: #7c3aed;
+  --tone-green-bg: rgba(5, 150, 105, 0.1);
+  --tone-red-bg: rgba(220, 38, 38, 0.09);
+  --tone-amber-bg: rgba(217, 119, 6, 0.1);
+  --tone-blue-bg: rgba(37, 99, 235, 0.09);
+  --tone-purple-bg: rgba(124, 58, 237, 0.09);
+  --chart-income: #10b981;
+  --chart-expense: #f43f5e;
+  --chart-revenue: #16a34a;
+  --chart-inflow: #16a34a;
+  --chart-outflow: #ef4444;
+  --chart-net: #2563eb;
+
+  scrollbar-color: #c3d0e2 transparent;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a4169 transparent;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+#root {
+  min-height: 100svh;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+dt {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+}
+
+::selection {
+  background: rgba(34, 211, 238, 0.32);
+  color: #ffffff;
+}
+
+:root[data-theme='light'] ::selection {
+  background: rgba(8, 145, 178, 0.2);
+  color: #0f1c30;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
