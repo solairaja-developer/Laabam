@@ -4,18 +4,19 @@ import {
   Badge,
   Card,
   Checkbox,
-  CopyButton,
   EmptyState,
   Field,
   Grid,
   IconButton,
   InfoBanner,
+  LinkIcon,
   Modal,
   Pagination,
   Progress,
   SearchInput,
   SelectInput,
   SetPage,
+  SparkIcon,
   TextInput,
   Toggle,
   TrashIcon,
@@ -430,7 +431,7 @@ const ROLE_PRESETS = [
   },
   {
     id: 'manager',
-    label: 'Manager User',
+    label: 'Manager',
     description: 'Oversees sales, purchases, stock and team performance.',
     keys: () =>
       CATALOG.filter(
@@ -448,6 +449,7 @@ const KEY_TO_MODULE = Object.fromEntries(CATALOG.map((perm) => [perm.key, perm.m
    ============================================================ */
 
 const INVITE_ROLES = [
+  { value: 'Employee', label: 'Employee - Staff member with access to own customers' },
   { value: 'Accountant', label: 'Accountant - Handles finance, invoicing, payments & reports' },
   { value: 'Sales', label: 'Sales - Quotations, orders, invoices and customer follow-ups' },
   { value: 'HR Manager', label: 'HR Manager - Employees, attendance, leave and payroll' },
@@ -459,19 +461,23 @@ const INVITE_ROLES = [
 const USERS_LIMIT = 3
 const AUDITORS_LIMIT = 1
 
-const EMPTY_INVITE = { role: 'Accountant', name: '', email: '', setPassword: false }
+const EMPTY_INVITE = { role: 'Employee', employeeId: '', setPassword: false }
+const EMPTY_AUDITOR = { name: '', email: '', setPassword: false }
 
 function roleTone(role) {
-  const map = { Owner: 'cyan', Admin: 'blue', Accountant: 'green', Sales: 'amber', Auditor: 'purple', Viewer: 'neutral' }
+  const map = { Owner: 'cyan', Admin: 'blue', Employee: 'blue', Accountant: 'green', Sales: 'amber', Auditor: 'purple', Viewer: 'neutral' }
   return map[role] || 'neutral'
 }
 
 export function UsersRoles() {
   const { toast, user, company, companyId } = useSettingsCtx()
   const [members, setMembers] = useSetting('teamMembers', [])
+  const [customRoles] = useSetting('customRoles', [])
   const [inviteOpen, setInviteOpen] = useState(false)
   const [auditorOpen, setAuditorOpen] = useState(false)
-  const [form, setForm] = useState(EMPTY_INVITE)
+  const [inviteForm, setInviteForm] = useState(EMPTY_INVITE)
+  const [auditorForm, setAuditorForm] = useState(EMPTY_AUDITOR)
+  const [employeeQuery, setEmployeeQuery] = useState('')
   const [error, setError] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -500,6 +506,22 @@ export function UsersRoles() {
   const userSeats = all.filter((member) => member.role !== 'Auditor')
   const auditorSeats = all.filter((member) => member.role === 'Auditor')
 
+  const inviteRoleOptions = useMemo(() => {
+    const known = new Set(INVITE_ROLES.map((role) => role.value.toLowerCase()))
+    const custom = customRoles
+      .filter((role) => role.name && !known.has(String(role.name).toLowerCase()))
+      .map((role) => ({ value: role.name, label: `${role.name} - ${role.description || 'Custom role'}` }))
+    return [...INVITE_ROLES, ...custom]
+  }, [customRoles])
+
+  const roleFilterOptions = useMemo(() => {
+    const names = ['Owner', 'Admin', 'Accountant', 'Sales', 'Viewer', 'Auditor', ...INVITE_ROLES.map((role) => role.value)]
+    customRoles.forEach((role) => {
+      if (role.name) names.push(role.name)
+    })
+    return Array.from(new Set(names))
+  }, [customRoles])
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return all.filter((member) => {
@@ -518,52 +540,105 @@ export function UsersRoles() {
     setPage(1)
   }, [search, roleFilter, statusFilter, perPage])
 
-  const openInvite = () => {
-    setForm(EMPTY_INVITE)
+  // Employees available to invite are the people already on the team (never the owner).
+  const employees = useMemo(() => members.filter((member) => member.id !== 'owner'), [members])
+  const employeeResults = useMemo(() => {
+    const q = employeeQuery.trim().toLowerCase()
+    if (!q) return employees
+    return employees.filter((member) =>
+      `${member.name || ''} ${member.email || ''} ${member.code || ''} ${member.employeeCode || ''}`.toLowerCase().includes(q),
+    )
+  }, [employees, employeeQuery])
+
+  const openInvite = (member) => {
+    setInviteForm({
+      ...EMPTY_INVITE,
+      employeeId: member && member.id !== 'owner' ? member.id : '',
+    })
+    setEmployeeQuery('')
     setError('')
     setInviteOpen(true)
   }
 
   const openAuditor = () => {
-    setForm({ ...EMPTY_INVITE, role: 'Auditor' })
+    setAuditorForm(EMPTY_AUDITOR)
     setError('')
     setAuditorOpen(true)
   }
 
-  const sendInvite = (isAuditor) => {
-    if (!form.name.trim()) {
-      setError('Name is required')
-      return
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setError('Enter a valid email address')
-      return
-    }
-    const nextRole = isAuditor ? 'Auditor' : form.role
-    const record = {
-      id: uid('member'),
-      name: form.name.trim(),
-      email: form.email.trim().toLowerCase(),
-      role: nextRole,
-      status: 'Invited',
-      invitedBy: user?.fullName || 'Owner',
-      date: new Date().toISOString(),
-      lastActivity: '',
-      seat: isAuditor ? 'auditor' : 'user',
-      inviteLink: `https://app.laabam.one/invite?company=${companyId}&email=${encodeURIComponent(form.email.trim().toLowerCase())}`,
-      history: [
-        {
-          when: new Date().toISOString(),
-          text: form.setPassword
-            ? `Invited as ${nextRole} — password set by ${user?.fullName || 'Owner'}, no email sent`
-            : `Invited as ${nextRole} — invitation email sent to ${form.email.trim().toLowerCase()}`,
-        },
-      ],
-    }
-    setMembers([...members, record])
+  const closeInvite = () => {
     setInviteOpen(false)
     setAuditorOpen(false)
-    toast?.(`Invitation sent to ${record.email}`)
+    setError('')
+  }
+
+  const sendInvite = (isAuditor) => {
+    const now = new Date().toISOString()
+    const actor = user?.fullName || 'Owner'
+    if (isAuditor) {
+      if (!auditorForm.name.trim()) {
+        setError('Name is required')
+        return
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(auditorForm.email.trim())) {
+        setError('Enter a valid email address')
+        return
+      }
+      const email = auditorForm.email.trim().toLowerCase()
+      const record = {
+        id: uid('member'),
+        name: auditorForm.name.trim(),
+        email,
+        role: 'Auditor',
+        status: 'Invited',
+        invitedBy: actor,
+        date: now,
+        lastActivity: '',
+        seat: 'auditor',
+        inviteLink: `https://app.laabam.one/invite?company=${companyId}&email=${encodeURIComponent(email)}`,
+        history: [
+          {
+            when: now,
+            text: auditorForm.setPassword
+              ? `Invited as Auditor — password set by ${actor}, no email sent`
+              : `Invited as Auditor — invitation email sent to ${email}`,
+          },
+        ],
+      }
+      setMembers([...members, record])
+      closeInvite()
+      toast?.(`Invitation sent to ${record.email}`)
+      return
+    }
+    const employee = employees.find((member) => member.id === inviteForm.employeeId)
+    if (!employee) {
+      setError('Select an employee')
+      return
+    }
+    const nextRole = inviteForm.role
+    const email = employee.email || ''
+    const entry = {
+      when: now,
+      text: inviteForm.setPassword
+        ? `Invited as ${nextRole} — password set by ${actor}, no email sent`
+        : `Invited as ${nextRole} — invitation email sent to ${email}`,
+    }
+    setMembers(
+      members.map((member) =>
+        member.id === employee.id
+          ? {
+              ...member,
+              role: nextRole,
+              status: member.status === 'Active' ? 'Active' : 'Invited',
+              seat: nextRole === 'Auditor' ? 'auditor' : 'user',
+              inviteLink: `https://app.laabam.one/invite?company=${companyId}&email=${encodeURIComponent(email)}`,
+              history: [...(member.history || []), entry],
+            }
+          : member,
+      ),
+    )
+    closeInvite()
+    toast?.(`Invitation sent to ${email}`)
   }
 
   const updateMember = (id, patch) => setMembers(members.map((member) => (member.id === id ? { ...member, ...patch } : member)))
@@ -574,14 +649,16 @@ export function UsersRoles() {
 
   const inviteModal = (isAuditor) => {
     const open = isAuditor ? auditorOpen : inviteOpen
-    const close = () => (isAuditor ? setAuditorOpen(false) : setInviteOpen(false))
+    const close = closeInvite
     const subject = isAuditor ? 'Auditor' : 'Team Member'
+    const activeForm = isAuditor ? auditorForm : inviteForm
     return (
       <Modal
         open={open}
         onClose={close}
-        title={isAuditor ? 'Invite Auditor' : 'Invite Member'}
+        title={isAuditor ? 'Invite Auditor' : 'Invite Team Member'}
         size="sm"
+        className="is-invite"
         footer={
           <>
             <button type="button" className="set-btn is-ghost" onClick={close}>
@@ -594,50 +671,107 @@ export function UsersRoles() {
         }
       >
         <div className="set-stack">
-          {!isAuditor && (
-            <Field label="Role" required>
-              <SelectInput
-                value={form.role}
-                options={INVITE_ROLES}
-                onChange={(event) => setForm((prev) => ({ ...prev, role: event.target.value }))}
-              />
-            </Field>
+          {isAuditor ? (
+            <>
+              <Field label="Name" required error={error === 'Name is required' ? error : ''}>
+                <TextInput
+                  value={auditorForm.name}
+                  placeholder="John Doe"
+                  onChange={(event) => {
+                    setAuditorForm((prev) => ({ ...prev, name: event.target.value }))
+                    setError('')
+                  }}
+                />
+              </Field>
+              <Field label="Email Address" required error={error && error !== 'Name is required' ? error : ''}>
+                <TextInput
+                  type="email"
+                  value={auditorForm.email}
+                  placeholder="john@example.com"
+                  onChange={(event) => {
+                    setAuditorForm((prev) => ({ ...prev, email: event.target.value }))
+                    setError('')
+                  }}
+                />
+              </Field>
+            </>
+          ) : (
+            <>
+              <Field label="Role" required>
+                <SelectInput
+                  value={inviteForm.role}
+                  options={inviteRoleOptions}
+                  onChange={(event) => setInviteForm((prev) => ({ ...prev, role: event.target.value }))}
+                />
+              </Field>
+              <div className="set-field">
+                <span className="set-label">Select Employee</span>
+                <div className="set-stack is-tight">
+                  <SearchInput
+                    value={employeeQuery}
+                    onChange={(value) => {
+                      setEmployeeQuery(value)
+                      setError('')
+                    }}
+                    placeholder="Search employee by name, email or code..."
+                  />
+                  <div
+                    className={`set-employee-box ${error === 'Select an employee' ? 'is-error' : ''}`}
+                    role="listbox"
+                    aria-label="Select Employee"
+                  >
+                    {employeeResults.length === 0 ? (
+                      <div className="set-employee-empty">No employees found</div>
+                    ) : (
+                      employeeResults.map((employee) => {
+                        const selected = inviteForm.employeeId === employee.id
+                        const code = employee.code || employee.employeeCode
+                        return (
+                          <button
+                            key={employee.id}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            className={`set-employee-option ${selected ? 'is-selected' : ''}`}
+                            onClick={() => {
+                              setInviteForm((prev) => ({ ...prev, employeeId: employee.id }))
+                              setError('')
+                            }}
+                          >
+                            <span className="set-avatar">{(employee.name || '?').slice(0, 1).toUpperCase()}</span>
+                            <span className="set-employee-text">
+                              <strong>{employee.name}</strong>
+                              <small>
+                                {employee.email || '—'}
+                                {code ? ` · ${code}` : ''}
+                              </small>
+                            </span>
+                            {selected && <CheckIcon size={15} />}
+                          </button>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+                {error === 'Select an employee' && <span className="set-hint is-error">{error}</span>}
+              </div>
+            </>
           )}
-          {isAuditor && (
-            <Field label="Role">
-              <TextInput value="Auditor - Read-only access to records and reports" readOnly />
-            </Field>
-          )}
-          <Field label="Name" required error={error === 'Name is required' ? error : ''}>
-            <TextInput
-              value={form.name}
-              placeholder="John Doe"
-              onChange={(event) => {
-                setForm((prev) => ({ ...prev, name: event.target.value }))
-                setError('')
-              }}
-            />
-          </Field>
-          <Field label="Email Address" required error={error && error !== 'Name is required' ? error : ''}>
-            <TextInput
-              type="email"
-              value={form.email}
-              placeholder="john@example.com"
-              onChange={(event) => {
-                setForm((prev) => ({ ...prev, email: event.target.value }))
-                setError('')
-              }}
-            />
-          </Field>
           <Checkbox
-            checked={form.setPassword}
-            onChange={(value) => setForm((prev) => ({ ...prev, setPassword: value }))}
+            checked={activeForm.setPassword}
+            onChange={(value) =>
+              isAuditor
+                ? setAuditorForm((prev) => ({ ...prev, setPassword: value }))
+                : setInviteForm((prev) => ({ ...prev, setPassword: value }))
+            }
             label="Set their password now instead of emailing an invitation"
             hint="For someone who cannot find the invitation email. You tell them the password; they can change it later."
           />
           <InfoBanner tone="info">
-            {subject} will receive an email invitation to join your company. Access is determined by the assigned role
-            and its permissions.
+            <p>
+              <strong>{subject}</strong> will receive an email invitation to join your company.
+            </p>
+            <p>Access is determined by the assigned role and its permissions.</p>
           </InfoBanner>
         </div>
       </Modal>
@@ -654,19 +788,19 @@ export function UsersRoles() {
       subtitle="Invite your team, assign roles and control who can see or change what."
       actions={
         <>
-          <button type="button" className="set-btn is-ghost" onClick={() => setHistoryOpen(true)}>
-            <ClockIcon size={15} /> History
+          <button type="button" className="set-btn is-primary" onClick={() => openInvite()}>
+            <PlusIcon size={15} /> Invite Member
           </button>
           <button type="button" className="set-btn is-ghost" onClick={openAuditor}>
             <ShieldIcon size={15} /> Invite Auditor
           </button>
-          <button type="button" className="set-btn is-primary" onClick={openInvite}>
-            <PlusIcon size={15} /> Invite Member
+          <button type="button" className="set-btn is-ghost" onClick={() => setHistoryOpen(true)}>
+            <ClockIcon size={15} /> History
           </button>
         </>
       }
     >
-      <div className="set-seat-grid">
+      <div className="set-seat-grid is-three">
         <div className="set-seat-card">
           <div className="set-seat-head">
             <span className="set-seat-title">
@@ -691,6 +825,23 @@ export function UsersRoles() {
           <Progress value={(auditorSeats.length / AUDITORS_LIMIT) * 100} tone="purple" />
           <span className="set-hint">{Math.max(0, AUDITORS_LIMIT - auditorSeats.length)} slots remaining</span>
         </div>
+        <div className="set-seat-card is-plan">
+          <div className="set-seat-head">
+            <span className="set-seat-title">
+              <SparkIcon size={17} /> Current Plan
+            </span>
+          </div>
+          <div className="set-plan-row">
+            <strong className="set-plan-name">Trial</strong>
+            <button
+              type="button"
+              className="set-link set-plan-upgrade"
+              onClick={() => toast?.('Contact support to upgrade your plan')}
+            >
+              Upgrade plan →
+            </button>
+          </div>
+        </div>
       </div>
 
       <Card pad={false}>
@@ -700,7 +851,7 @@ export function UsersRoles() {
             className="set-filter-select"
             value={roleFilter}
             placeholder="All Roles"
-            options={['Owner', 'Admin', 'Accountant', 'Sales', 'HR Manager', 'Operations Manager', 'Project Manager', 'Viewer', 'Auditor']}
+            options={roleFilterOptions}
             onChange={(event) => setRoleFilter(event.target.value)}
           />
           <SelectInput
@@ -764,12 +915,13 @@ export function UsersRoles() {
                       </td>
                       <td>
                         <div className="set-row-actions is-end">
-                          {member.id !== 'owner' && member.status === 'Invited' && (
-                            <CopyButton
-                              text={member.inviteLink || `https://app.laabam.one/invite?company=${companyId}&email=${encodeURIComponent(member.email)}`}
-                              label="Copy invite link"
-                            />
-                          )}
+                          <IconButton
+                            label={member.id === 'owner' ? 'Invite team member' : `Invite ${member.name}`}
+                            className="is-link"
+                            onClick={() => openInvite(member)}
+                          >
+                            <LinkIcon size={15} />
+                          </IconButton>
                           {member.id !== 'owner' && member.status === 'Invited' && (
                             <IconButton label="Mark as active" tone="green" onClick={() => updateMember(member.id, { status: 'Active', lastActivity: new Date().toISOString() })}>
                               <CheckIcon size={15} />
@@ -861,7 +1013,8 @@ export function RolesPermissions() {
 
   const userCountFor = (role) => {
     if (role.id === 'owner') return 1
-    return members.filter((member) => String(member.role).toLowerCase() === role.id).length
+    const key = String(role.all === null ? role.name : role.id).toLowerCase()
+    return members.filter((member) => String(member.role).toLowerCase() === key).length
   }
 
   const openCreate = () => {
@@ -924,7 +1077,7 @@ export function RolesPermissions() {
   const moduleFiltered = MODULE_DEFS.map((mod) => ({
     ...mod,
     perms: mod.items
-      .map((item, index) => ({ ...item, key: `${mod.id}-${index}` }))
+      .map((item, index) => ({ ...item, module: mod.id, key: `${mod.id}-${index}` }))
       .filter((item) => !q || item.label.toLowerCase().includes(q) || item.action.toLowerCase().includes(q)),
   })).filter((mod) => (!moduleFilter || mod.id === moduleFilter) && mod.perms.length > 0)
 
@@ -936,7 +1089,7 @@ export function RolesPermissions() {
   }
 
   const renderModalModule = (mod) => {
-    const perms = mod.items.map((item, index) => ({ ...item, key: `${mod.id}-${index}` }))
+    const perms = mod.items.map((item, index) => ({ ...item, module: mod.id, key: `${mod.id}-${index}` }))
     const keys = perms.map((item) => item.key)
     const selectedInModule = keys.filter((key) => selected.has(key)).length
     const allOn = selectedInModule === keys.length
@@ -945,7 +1098,7 @@ export function RolesPermissions() {
       <Accordion
         key={mod.id}
         title={mod.name}
-        count={`${selectedInModule}/${keys.length}`}
+        count={`(${selectedInModule}/${keys.length})`}
         open={open}
         onToggle={(next) =>
           setOpenModules((prev) => {
@@ -1117,9 +1270,6 @@ export function RolesPermissions() {
         size="lg"
         footer={
           <>
-            <span className="set-modal-counter">
-              {selected.size} of {TOTAL_PERMISSIONS} permissions selected
-            </span>
             <button type="button" className="set-btn is-ghost" onClick={() => setModalOpen(false)}>
               Cancel
             </button>
@@ -1427,7 +1577,6 @@ export function ModulesSettings() {
                 <span>{mod.description}</span>
               </div>
               <div className="set-module-actions">
-                {mod.id === 'sales' && <span className="set-hint set-sales-count">{salesEnabled} of {salesTotal} menus on</span>}
                 <button type="button" className="set-btn is-soft is-sm" onClick={() => setConfigModule(mod.id)}>
                   Configure
                 </button>

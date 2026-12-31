@@ -567,7 +567,7 @@ export function Accordion({
    Modal
    ============================================================ */
 
-export function Modal({ open, onClose, title, subtitle, size = 'md', footer, children }) {
+export function Modal({ open, onClose, title, subtitle, size = 'md', footer, children, className = '' }) {
   const panelRef = useRef(null)
   useEffect(() => {
     if (!open) return undefined
@@ -591,7 +591,7 @@ export function Modal({ open, onClose, title, subtitle, size = 'md', footer, chi
         if (event.target === event.currentTarget) onClose?.()
       }}
     >
-      <div className={`set-modal is-${size}`} role="dialog" aria-modal="true" aria-label={title} ref={panelRef}>
+      <div className={`set-modal is-${size} ${className}`} role="dialog" aria-modal="true" aria-label={title} ref={panelRef}>
         <header className="set-modal-head">
           <div>
             <h3>{title}</h3>

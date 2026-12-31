@@ -128,6 +128,18 @@ const CREATE_TABLES = `
     IF COL_LENGTH('dbo.Companies', 'slug') IS NULL
       ALTER TABLE dbo.Companies ADD slug NVARCHAR(80) NULL;
   END;
+
+  -- Per-company Settings module data (one JSON document per company, keyed by section).
+  IF OBJECT_ID('dbo.CompanySettings', 'U') IS NULL
+  BEGIN
+    CREATE TABLE dbo.CompanySettings (
+      company_id INT           NOT NULL,
+      settings   NVARCHAR(MAX) NOT NULL CONSTRAINT DF_CompanySettings_Settings DEFAULT N'{}',
+      updated_at DATETIME2(0)  NOT NULL CONSTRAINT DF_CompanySettings_UpdatedAt DEFAULT SYSUTCDATETIME(),
+      CONSTRAINT PK_CompanySettings PRIMARY KEY (company_id),
+      CONSTRAINT FK_CompanySettings_Companies FOREIGN KEY (company_id) REFERENCES dbo.Companies(id) ON DELETE CASCADE
+    );
+  END;
 `
 
 // Runs as its own batch so SQL Server can resolve the `slug` column added above.
@@ -179,7 +191,7 @@ export async function connectDb() {
   await ensureProductsSchema()
   const updated = await backfillCompanySlugs()
   console.log(
-    `[db] connected to "${database}" on "${server}" (dbo.Users, dbo.Companies ready${
+    `[db] connected to "${database}" on "${server}" (dbo.Users, dbo.Companies, dbo.CompanySettings ready${
       updated ? `, ${updated} company slug(s) added` : ''
     })`,
   )

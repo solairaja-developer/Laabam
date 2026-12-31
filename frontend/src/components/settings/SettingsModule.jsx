@@ -151,9 +151,23 @@ function SettingsShell({ target, section, onSectionChange }) {
   )
 }
 
-export default function SettingsModule({ company, user, toast, target, section, onSectionChange }) {
+export default function SettingsModule({
+  company,
+  user,
+  toast,
+  target,
+  section,
+  onSectionChange,
+  onCompanyUpdated,
+}) {
   return (
-    <SettingsProvider companyId={company?.id} company={company} user={user} toast={toast}>
+    <SettingsProvider
+      companyId={company?.id}
+      company={company}
+      user={user}
+      toast={toast}
+      onCompanyUpdated={onCompanyUpdated}
+    >
       <SettingsShell target={target} section={section} onSectionChange={onSectionChange} />
     </SettingsProvider>
   )

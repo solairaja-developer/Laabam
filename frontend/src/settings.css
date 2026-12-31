@@ -1789,6 +1789,16 @@ input[type='date']::-webkit-calendar-picker-indicator {
   color: var(--success);
 }
 
+.set-iconbtn.is-link {
+  color: var(--cyan-300);
+}
+
+.set-iconbtn.is-link:hover:not(:disabled) {
+  border-color: var(--cyan-border);
+  background: var(--cyan-soft);
+  color: var(--cyan-200);
+}
+
 .set-iconbtn.is-warn:hover:not(:disabled) {
   border-color: var(--set-amber-border);
   background: var(--set-amber-bg);
@@ -1981,6 +1991,10 @@ input[type='date']::-webkit-calendar-picker-indicator {
   max-width: 1040px;
 }
 
+.set-modal.is-invite {
+  max-width: 530px;
+}
+
 .set-modal-head {
   flex-shrink: 0;
   display: flex;
@@ -2030,13 +2044,6 @@ input[type='date']::-webkit-calendar-picker-indicator {
   padding: 13px 18px;
   border-top: 1px solid var(--border);
   background: var(--panel-grad);
-}
-
-.set-modal-counter {
-  margin-right: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
 }
 
 /* ---------- Rich text editor ---------- */
@@ -2749,9 +2756,14 @@ input[type='date']::-webkit-calendar-picker-indicator {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border);
-  transition: background 0.15s ease;
+  border-top: 2px solid transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+  cursor: default;
 }
 
 .set-currency-row:last-child {
@@ -2762,27 +2774,76 @@ input[type='date']::-webkit-calendar-picker-indicator {
   background: var(--set-subtle);
 }
 
-.set-currency-row .set-check {
-  flex-shrink: 0;
+.set-currency-row.is-dragging {
+  opacity: 0.45;
+  background: var(--cyan-soft);
 }
 
-.set-currency-code {
-  flex-shrink: 0;
-  width: 54px;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
+.set-currency-row.is-drag-over {
+  border-top-color: var(--cyan-400);
+  background: var(--cyan-soft);
 }
 
-.set-currency-code strong {
-  font-size: 13px;
-  font-weight: 700;
+.set-drag-handle {
+  flex-shrink: 0;
+  width: 28px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.set-drag-handle:hover {
+  background: var(--set-subtle);
+  border-color: var(--border);
   color: var(--text);
 }
 
-.set-currency-code span {
-  font-size: 11.5px;
+.set-drag-handle:active {
+  cursor: grabbing;
+}
+
+.set-drag-handle:focus-visible {
+  outline: none;
+  border-color: var(--cyan-400);
+  box-shadow: 0 0 0 3px var(--cyan-soft);
+  color: var(--cyan-300);
+}
+
+.set-currency-ord {
+  flex-shrink: 0;
+  width: 28px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+
+.set-currency-sym {
+  flex-shrink: 0;
+  width: 58px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--cyan-300);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .set-currency-name {
@@ -2790,10 +2851,19 @@ input[type='date']::-webkit-calendar-picker-indicator {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
   font-size: 13px;
   color: var(--text-soft);
+}
+
+.set-currency-name strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.set-currency-sep {
+  color: var(--dim);
 }
 
 .set-quick-list {
@@ -2852,6 +2922,20 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .set-quick-add .set-input {
   flex: 1;
   min-width: 0;
+}
+
+.set-quick-add .set-quick-add-btn {
+  width: 38px;
+  height: 38px;
+  border-color: var(--cyan-border);
+  background: var(--cyan-soft);
+  color: var(--cyan-300);
+}
+
+.set-quick-add .set-quick-add-btn:hover:not(:disabled) {
+  border-color: var(--cyan-400);
+  background: var(--cyan-soft);
+  color: var(--cyan-200);
 }
 
 .set-preview-line {
@@ -2932,6 +3016,36 @@ input[type='date']::-webkit-calendar-picker-indicator {
   padding-bottom: 9px;
 }
 
+.set-tutorial-link {
+  padding: 6px 4px;
+  font-size: 13px;
+}
+
+.set-tutorial-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.set-tutorial-steps li::marker {
+  font-weight: 700;
+  color: var(--cyan-300);
+}
+
+.set-tutorial-steps strong {
+  color: var(--text);
+}
+
+.set-record-link {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
 .set-term-table .set-input {
   height: 34px;
 }
@@ -2944,9 +3058,13 @@ input[type='date']::-webkit-calendar-picker-indicator {
 }
 
 .set-filter-apply {
+  grid-column: span 2;
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding-bottom: 4px;
 }
 
 .set-change-list {
@@ -2978,6 +3096,37 @@ input[type='date']::-webkit-calendar-picker-indicator {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.set-seat-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.set-plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.set-plan-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.set-plan-upgrade {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .set-seat-card {
@@ -3049,6 +3198,98 @@ input[type='date']::-webkit-calendar-picker-indicator {
   gap: 8px;
   flex-wrap: wrap;
   margin-left: auto;
+}
+
+/* Invite Team Member — employee picker */
+
+.set-stack.is-tight {
+  gap: 8px;
+}
+
+.set-employee-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 182px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--field);
+}
+
+.set-employee-box.is-error {
+  border-color: var(--danger);
+}
+
+.set-employee-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.set-employee-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.set-employee-option:last-child {
+  border-bottom: 0;
+}
+
+.set-employee-option:hover {
+  background: var(--set-subtle);
+}
+
+.set-employee-option:focus-visible {
+  outline: 2px solid var(--cyan-400);
+  outline-offset: -2px;
+}
+
+.set-employee-option.is-selected {
+  background: var(--cyan-soft);
+  color: var(--text);
+}
+
+.set-employee-option > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--cyan-300);
+}
+
+.set-employee-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.set-employee-text strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.set-employee-text small {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
 }
 
 .set-role-grid {
@@ -3160,7 +3401,7 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .set-matrix-head {
   display: grid;
   align-items: center;
-  gap: 0;
+  column-gap: 4px;
   margin-bottom: 10px;
   padding: 9px 12px;
   border: 1px solid var(--border);
@@ -3192,6 +3433,7 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .set-matrix-row {
   display: grid;
   align-items: center;
+  column-gap: 4px;
   padding: 7px 0;
   border-bottom: 1px solid var(--border);
 }
@@ -6067,7 +6309,8 @@ input[type='date']::-webkit-calendar-picker-indicator {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .set-toggle-grid {
+  .set-toggle-grid,
+  .set-seat-grid.is-three {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -6170,6 +6413,10 @@ input[type='date']::-webkit-calendar-picker-indicator {
 
   .set-toolbar-actions {
     margin-left: 0;
+  }
+
+  .set-filter-apply {
+    grid-column: auto;
   }
 
   .set-form-actions.is-split {

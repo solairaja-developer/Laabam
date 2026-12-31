@@ -10,7 +10,9 @@ const app = express()
 
 app.disable('x-powered-by')
 app.use(cors({ origin: config.clientOrigins }))
-app.use(express.json({ limit: '10kb' }))
+// Settings payloads can include inline branding images (data URLs up to ~2 MB), so allow a
+// larger body; every route still validates and limits what it stores.
+app.use(express.json({ limit: '8mb' }))
 
 app.get('/api/health', async (req, res) => {
   try {

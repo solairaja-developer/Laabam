@@ -74,7 +74,7 @@ lb/
 │   │   ├── middleware/auth.js       # JWT verification
 │   │   └── routes/
 │   │       ├── auth.js              # register / login / me
-│   │       └── company.js           # GET + POST /api/company
+│   │       └── company.js           # GET/POST/PUT /api/company + per-company settings routes
 │   ├── .env                         # local settings (not committed)
 │   ├── .env.example
 │   ├── Dockerfile                   # Node 22 + ODBC Driver 18
@@ -235,36 +235,63 @@ Opened from the **Settings** rail icon → pick a section in the sidebar fly-out
 just the selected section, full width, with no second sidebar. The module is dark-theme-native,
 follows the Light / Dark / System preference, and works on desktop (sidebar fly-out with search)
 and mobile (`Settings section` dropdown at the top of the content, plus the fly-out when the
-drawer is open). Every section saves per company to `localStorage`
-through `SettingsProvider`, and each save appends an entry to the company's audit log (shown in
-**Change History**). Sections are grouped exactly as below (letters match the navigation):
+drawer is open). Every section saves per company to SQL Server (`dbo.CompanySettings`, one JSON
+document keyed by section, auto-created by `db.js`) through `SettingsProvider`; `localStorage`
+acts as an instant per-company cache that is hydrated from the server when the module opens, and
+device-only settings from before server persistence are migrated up. Each save also appends an
+entry to the company's audit log (shown in **Change History**). Core company details (name,
+phone, WhatsApp, GSTIN) are saved to `dbo.Companies` via `PUT /api/company/:id` and prefill the
+Company Profile page from the existing company record. Sections are grouped exactly as below
+(letters match the navigation):
 
 - **I. Company**
   - **A. Company Profile** — 6 tabs (General, Address, Owners & directors, Branding, Financial
-    Year, Danger Zone), Cancel / Save Changes, Profile Completion banner (`32%`, `68% remaining`,
-    `7 of 22 fields filled` initially) with a tip banner and live recalculation as fields are
-    filled. Danger Zone resets the company's settings. The Financial Year tab hosts the same
-    2026-2027 / `01 Apr 2026 – 31 Mar 2027` year that the top bar links to.
-  - **B. Currency Settings** — base currency plus 9 enabled currencies (INR, USD, EUR, GBP, AED,
-    SGD, AUD, CAD, JPY).
-  - **C. Payroll – PF & ESI** — statutory registrations, PF/ESI wage basis, day rate & overtime,
-    late arrival penalty, salary advance recovery, payslip email.
-  - **D. Payment and Delivery Terms** — payment terms table (default badge, active toggle, add /
-    edit modal), Delivery Terms (Incoterms) and Delivery Days.
-  - **E. Troubleshoot** — Last scan `9 Dec 2026, 05:59 pm`, Checks Passed `14`, 14 health-check
-    accordions with re-run scan.
-  - **F. Users & Roles** — seat cards Users `1 / 3`, Auditors `0 / 1` (no trial / upgrade
-    elements), member table, invite member / invite auditor modals, history modal, pagination.
-  - **G. Roles and Permissions** — built-in roles, Create Role modal with permission counter
-    (`0 of 245 permissions selected` → `x of 245 permissions selected`), presets Billing User /
-    Purchase User / Manager User, 18-module permission matrix and search/filter.
+    Year, Danger Zone), Cancel / Save Changes, Profile Completion banner with a tip banner and
+    live recalculation as fields are filled. Existing company details (name, phone, WhatsApp,
+    GSTIN) prefill from `dbo.Companies`; saved profiles hydrate from the server. Danger Zone
+    resets the company's settings. The Financial Year tab hosts the same 2026-2027 /
+    `01 Apr 2026 – 31 Mar 2027` year that the top bar links to.
+  - **B. Currency Settings** — Save Changes, Default / Base Currency dropdown (`INR - Indian
+    Rupee (₹)`), and the full 151-currency catalogue in the supplied order with only INR enabled
+    by default. Each row shows a drag handle (HTML5 drag-and-drop plus Arrow Up/Down keyboard
+    reordering), ordinal number, symbol, `CODE — Name`, `Default` badge on the base and an enable
+    switch (no selection checkbox). Saved order/state persists to SQL Server and hydrates; older
+    saved rows migrate into the 151-currency catalogue.
+  - **C. Payroll – PF & ESI** — Save Settings; statutory registrations (EPFO / ESIC) with helper
+    text, PF & ESI charged on / day's pay basis, day rate divisor with example, overtime and Loss
+    of Pay rules, late arrival penalty, salary advance recovery and payslip email with the
+    specified helper texts, and the `What these are used for` info alert.
+  - **D. Payment and Delivery Terms** — `+ Add` payment terms table (9 seeded terms, rule text,
+    default checkmark / `—`, Active `Yes`, Edit/Delete, add/edit modal), Delivery Terms (6
+    Incoterms) and Delivery Days (5 options) with star default, inline Edit/Delete and quick-add
+    input + `+` icon button.
+  - **E. Troubleshoot** — Last scan `9 Dec 2026, 05:59 pm`, Checks Passed `14`, With Issues `0`,
+    Critical `0`, Total Findings `0`, and 14 diagnostic checks with description sub-text,
+    Result details and re-run scan.
+  - **F. Users & Roles** — seat cards Users `1 / 3`, Auditors `0 / 1` and Current Plan `Trial`
+    with `Upgrade plan →`, member table (Actions column uses a link-icon action that opens the
+    invitation modal — no clipboard copy), **Invite Team Member** modal (Role dropdown defaulting
+    to `Employee - …`, Select Employee search with `No employees found` empty state, password
+    checkbox with helper, two-line banner, Cancel / Send Invitation), **Invite Auditor** modal
+    (Name, Email Address, password checkbox, banner, Cancel / Send Invitation), history modal,
+    search / role / status filters, custom roles in the role dropdowns, pagination.
+  - **G. Roles and Permissions** — built-in role summary cards, Create Role modal with
+    permission counter (`0 of 245 permissions selected` → `x of 245 permissions selected`),
+    presets Billing User / Purchase User / Manager, 18-module permission matrix with ✓ / — role
+    columns, search/filter, Expand All / Collapse All, and custom role persistence.
   - **H. Modules** — `5 of 26 modules enabled`, 5 core modules with **Configure** modal (e.g.
     Configure Sales: 10 groups, 62 toggles, `62 of 62 Sales menus enabled`), 21 free extra
     modules, Staff & Support Menus and About Module Management note.
-  - **I. Terminology** — 7 presets and 7 entity terminology pairs.
-  - **J. Service Locations** — basic information form with address lookup / detect location,
-    saved locations list (shown once a location is created).
-  - **K. Change History** — filters and audit log table with Export CSV.
+  - **I. Terminology** — Watch Tutorial link (opens a short tutorial modal) + Save Terminology
+    (async, with sync-failure toast), 7 industry presets with Reset to defaults, and 7 entity
+    terminology singular/plural pairs.
+  - **J. Service Locations** — Basic Information (Name, Code, Type, Phone with country code,
+    Email), Address (search autocomplete, Detect location, read-only Country, State, City, Area,
+    PIN Code, Street Address), Settings (Sort Order, Active checkbox, Notes) and Create Location
+    / Cancel actions; saved locations list appears once a location is created.
+  - **K. Change History** — Blocked Attempts and Export CSV, filters (Search, Record type,
+    Action, User, Field changed, From, To, Include re-imports that changed nothing, Apply) and
+    audit table whose Record ID is a link that opens the audit log modal.
   - **L. AI Drafts** — how AI changes are confirmed, empty state for pending drafts.
 - **II. Customization**
   - **A. Tags** — tag cards, search, Create/Edit Tag modal with colour picker.
@@ -457,8 +484,14 @@ cd frontend && npm run build    # production bundle in frontend/dist
 | GET    | `/api/auth/me`       | –                                                                  | Bearer | `{ user, companies }` for the current token                    |
 | GET    | `/api/company`       | –                                                                  | Bearer | `{ companies }` owned by the user, ordered by id ascending     |
 | POST   | `/api/company`       | `{ companyName, mobileCountryCode, mobileNumber, hasGstin, gstin }` | Bearer | 201 `{ message, company }` — a user can own many companies     |
+| PUT    | `/api/company/:id`   | same as POST (blank `mobileNumber` keeps the saved number)         | Bearer | `{ message, company }` updated profile; 404 if not owned       |
+| GET    | `/api/company/:id/settings` | –                                                           | Bearer | `{ settings, updatedAt }` for the company                      |
+| PUT    | `/api/company/:id/settings/:key` | `{ value }` (key `A-Za-z` start, max 64 chars; value JSON ≤ 5 MB) | Bearer | `{ key, saved: true }` — transactional merge into the JSON doc |
+| DELETE | `/api/company/:id/settings` | –                                                            | Bearer | `{ cleared: true }` — removes all saved sections for company   |
 
 Company object: `{ id, name, slug, mobileCountryCode, mobileNumber, hasGstin, gstin, createdAt }`.
+Settings live in `dbo.CompanySettings` (`company_id` PK/FK → `Companies` ON DELETE CASCADE,
+`settings NVARCHAR(MAX)` JSON keyed by section, `updated_at`).
 
 Validation rules:
 

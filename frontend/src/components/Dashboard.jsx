@@ -1067,6 +1067,7 @@ export default function Dashboard({
   companies,
   onSelectCompany,
   onCompanyCreated,
+  onCompanyUpdated,
   onLogout,
 }) {
   const [activeView, setActiveView] = useState('dashboard')
@@ -1848,6 +1849,7 @@ export default function Dashboard({
               target={settingsTarget}
               section={settingsSection}
               onSectionChange={setSettingsSection}
+              onCompanyUpdated={onCompanyUpdated}
             />
           )}
           {PRODUCTS_VIEWS.includes(activeView) && (

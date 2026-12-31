@@ -26,6 +26,7 @@ import {
   UploadIcon,
 } from './ui.jsx'
 import { resetAllSettings, uid, useSetting, useSettingsCtx } from './store.js'
+import { companyApi, getToken } from '../../api/auth.js'
 import {
   BuildingIcon,
   EyeIcon,
@@ -285,6 +286,41 @@ function buildDraft(saved) {
   return merged
 }
 
+function digitsOnly(value) {
+  return String(value ?? '').replace(/\D/g, '')
+}
+
+// Fills the profile defaults from the company record (created during onboarding) so existing
+// company details — name, phone, WhatsApp, GSTIN — show up the first time this page is opened.
+function companySeed(company) {
+  const seed = {
+    ...INITIAL_PROFILE,
+    financialYears: FY_SEED.map((row) => ({ ...row })),
+    directors: [],
+  }
+  if (!company || typeof company !== 'object') return seed
+
+  const name = typeof company.name === 'string' ? company.name.trim() : ''
+  if (name) seed.companyName = name
+
+  const code = typeof company.mobileCountryCode === 'string' ? company.mobileCountryCode.trim() : ''
+  if (CODES.includes(code)) {
+    seed.phoneCode = code
+    seed.waCode = code
+  }
+
+  const phone = digitsOnly(company.mobileNumber)
+  if (phone) {
+    seed.phone = phone
+    seed.whatsapp = phone
+  }
+
+  if (company.hasGstin && typeof company.gstin === 'string' && company.gstin.trim()) {
+    seed.gstin = company.gstin.trim().toUpperCase()
+  }
+  return seed
+}
+
 function completionCount(profile) {
   let count = 0
   COMPLETION_FIELDS.forEach((key) => {
@@ -303,8 +339,9 @@ function completionCount(profile) {
    ============================================================ */
 
 export default function CompanyProfile({ focusTab, focusNonce }) {
-  const { toast, company } = useSettingsCtx()
-  const [saved, setSaved] = useSetting('companyProfile', INITIAL_PROFILE)
+  const { toast, company, onCompanyUpdated } = useSettingsCtx()
+  const seed = useMemo(() => companySeed(company), [company])
+  const [saved, setSaved] = useSetting('companyProfile', seed)
   const [draft, setDraft] = useState(() => buildDraft(saved))
   const [tab, setTab] = useState('general')
 
@@ -323,19 +360,58 @@ export default function CompanyProfile({ focusTab, focusNonce }) {
   const percent = Math.round((done / total) * 100)
   const remaining = 100 - percent
 
-  const handleSave = () => {
-    if (!draft.companyName.trim()) {
+  const handleSave = async () => {
+    const name = draft.companyName.trim()
+    if (!name) {
       setTab('general')
       toast?.('Company Name is required')
       return
     }
-    setSaved({
+
+    const phone = digitsOnly(draft.phone)
+    const gstin = String(draft.gstin || '').trim().toUpperCase()
+    const waCode = CODES.includes(draft.waCode) ? draft.waCode : CODES.includes(draft.phoneCode) ? draft.phoneCode : '+91'
+
+    // Core company fields live in dbo.Companies; save them there first so the top bar,
+    // company switcher and future logins all see the same details.
+    if (company?.id) {
+      try {
+        const result = await companyApi.update(
+          company.id,
+          {
+            companyName: name,
+            mobileCountryCode: CODES.includes(draft.phoneCode) ? draft.phoneCode : '+91',
+            mobileNumber: phone,
+            hasGstin: Boolean(gstin),
+            gstin,
+          },
+          getToken(),
+        )
+        if (result?.company) onCompanyUpdated?.(result.company)
+      } catch (err) {
+        const firstError = err?.errors && Object.values(err.errors)[0]
+        toast?.(firstError || err?.message || 'Could not save the company profile')
+        return
+      }
+    }
+
+    const nextProfile = {
       ...INITIAL_PROFILE,
       ...draft,
-      companyName: draft.companyName.trim(),
+      companyName: name,
       country: normalizeCountry(draft.country),
-    })
-    toast?.('Company profile saved')
+      phoneCode: CODES.includes(draft.phoneCode) ? draft.phoneCode : '+91',
+      phone,
+      waCode,
+      whatsapp: digitsOnly(draft.whatsapp),
+      gstin,
+    }
+    const synced = await setSaved(nextProfile)
+    toast?.(
+      synced
+        ? 'Company profile saved'
+        : 'Company profile saved on this device — server sync failed, please try again',
+    )
   }
 
   const handleCancel = () => {
@@ -1374,11 +1450,13 @@ function DangerZoneTab({ company, saved, setSaved, setDraft }) {
   const [confirmText, setConfirmText] = useState('')
   const companyName = company?.name || saved?.companyName || 'this company'
 
-  const doReset = () => {
-    resetAllSettings(companyId)
+  const doReset = async () => {
+    // Clear server + local settings first, then put the company profile back so it is not wiped.
+    await resetAllSettings(companyId)
     // Company profile, settings and branding are kept after a data reset.
-    setSaved({ ...INITIAL_PROFILE, ...saved })
-    setDraft({ ...INITIAL_PROFILE, ...saved })
+    const keep = { ...INITIAL_PROFILE, ...saved }
+    setDraft(keep)
+    await setSaved(keep)
     setConfirmReset(false)
     toast?.('Company data reset — profile and settings were kept')
   }

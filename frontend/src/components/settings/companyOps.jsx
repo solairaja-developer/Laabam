@@ -37,6 +37,8 @@ import {
   CheckCircleIcon,
   ClockIcon,
   DownloadIcon,
+  GripIcon,
+  PlayCircleIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
@@ -49,50 +51,316 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
    B. Currency Settings
    ============================================================ */
 
+// Full 151-currency catalogue in the agreed display order. Only the base currency (INR) is
+// enabled out of the box; every other row can be switched on from Currency Settings.
+const CURRENCY_CATALOG = [
+  ['INR', '₹', 'Indian Rupee'],
+  ['EUR', '€', 'Euro'],
+  ['AUD', 'A$', 'Australian Dollar'],
+  ['MYR', 'RM', 'Malaysian Ringgit'],
+  ['SGD', 'S$', 'Singapore Dollar'],
+  ['USD', 'US$', 'US Dollar'],
+  ['GBP', '£', 'British Pound'],
+  ['CAD', 'C$', 'Canadian Dollar'],
+  ['NZD', 'NZ$', 'New Zealand Dollar'],
+  ['AED', 'د.إ', 'UAE Dirham'],
+  ['SAR', '﷼', 'Saudi Riyal'],
+  ['QAR', '﷼', 'Qatari Riyal'],
+  ['HKD', 'HK$', 'Hong Kong Dollar'],
+  ['CNY', '¥', 'Chinese Yuan'],
+  ['CHF', 'CHF', 'Swiss Franc'],
+  ['ZAR', 'R', 'South African Rand'],
+  ['THB', '฿', 'Thai Baht'],
+  ['PHP', '₱', 'Philippine Peso'],
+  ['IDR', 'Rp', 'Indonesian Rupiah'],
+  ['SEK', 'kr', 'Swedish Krona'],
+  ['NOK', 'kr', 'Norwegian Krone'],
+  ['DKK', 'kr', 'Danish Krone'],
+  ['MXN', '$', 'Mexican Peso'],
+  ['BRL', 'R$', 'Brazilian Real'],
+  ['TRY', '₺', 'Turkish Lira'],
+  ['RUB', '₽', 'Russian Ruble'],
+  ['PLN', 'zł', 'Polish Zloty'],
+  ['LKR', 'Rs', 'Sri Lankan Rupee'],
+  ['PKR', '₨', 'Pakistani Rupee'],
+  ['BDT', '৳', 'Bangladeshi Taka'],
+  ['NPR', 'रू', 'Nepalese Rupee'],
+  ['EGP', '£', 'Egyptian Pound'],
+  ['NGN', '₦', 'Nigerian Naira'],
+  ['KES', 'KSh', 'Kenyan Shilling'],
+  ['JPY', '¥', 'Japanese Yen'],
+  ['KRW', '₩', 'South Korean Won'],
+  ['VND', '₫', 'Vietnamese Dong'],
+  ['CLP', '$', 'Chilean Peso'],
+  ['ISK', 'kr', 'Icelandic Krona'],
+  ['XAF', 'FCFA', 'Central African CFA Franc'],
+  ['XOF', 'CFA', 'West African CFA Franc'],
+  ['XPF', '₣', 'CFP Franc'],
+  ['RWF', 'FRw', 'Rwandan Franc'],
+  ['UGX', 'USh', 'Ugandan Shilling'],
+  ['KWD', 'د.ك', 'Kuwaiti Dinar'],
+  ['BHD', '.د.ب', 'Bahraini Dinar'],
+  ['OMR', '﷼', 'Omani Rial'],
+  ['JOD', 'د.ا', 'Jordanian Dinar'],
+  ['IQD', 'ع.د', 'Iraqi Dinar'],
+  ['LYD', 'ل.د', 'Libyan Dinar'],
+  ['TND', 'د.ت', 'Tunisian Dinar'],
+  ['AOA', 'Kz', 'Angolan Kwanza'],
+  ['BIF', 'FBu', 'Burundian Franc'],
+  ['BWP', 'P', 'Botswana Pula'],
+  ['CDF', 'FC', 'Congolese Franc'],
+  ['CVE', 'Esc', 'Cape Verdean Escudo'],
+  ['DJF', 'Fdj', 'Djiboutian Franc'],
+  ['DZD', 'د.ج', 'Algerian Dinar'],
+  ['ERN', 'Nfk', 'Eritrean Nakfa'],
+  ['ETB', 'Br', 'Ethiopian Birr'],
+  ['GHS', 'GH₵', 'Ghanaian Cedi'],
+  ['GMD', 'D', 'Gambian Dalasi'],
+  ['GNF', 'FG', 'Guinean Franc'],
+  ['KMF', 'CF', 'Comorian Franc'],
+  ['LRD', 'L$', 'Liberian Dollar'],
+  ['LSL', 'L', 'Lesotho Loti'],
+  ['MAD', 'د.م.', 'Moroccan Dirham'],
+  ['MGA', 'Ar', 'Malagasy Ariary'],
+  ['MRU', 'UM', 'Mauritanian Ouguiya'],
+  ['MUR', 'Rs', 'Mauritian Rupee'],
+  ['MWK', 'MK', 'Malawian Kwacha'],
+  ['MZN', 'MT', 'Mozambican Metical'],
+  ['NAD', 'N$', 'Namibian Dollar'],
+  ['SCR', 'SR', 'Seychellois Rupee'],
+  ['SDG', 'ج.س.', 'Sudanese Pound'],
+  ['SHP', 'SH£', 'Saint Helena Pound'],
+  ['SLE', 'Le', 'Sierra Leonean Leone'],
+  ['SOS', 'Sh.So.', 'Somali Shilling'],
+  ['SSP', 'SSP', 'South Sudanese Pound'],
+  ['STN', 'Db', 'São Tomé and Príncipe Dobra'],
+  ['SZL', 'E', 'Swazi Lilangeni'],
+  ['TZS', 'TSh', 'Tanzanian Shilling'],
+  ['ZMW', 'ZK', 'Zambian Kwacha'],
+  ['ZWG', 'ZiG', 'Zimbabwe Gold'],
+  ['AFN', '؋', 'Afghan Afghani'],
+  ['ALL', 'Lek', 'Albanian Lek'],
+  ['AMD', '֏', 'Armenian Dram'],
+  ['ARS', 'AR$', 'Argentine Peso'],
+  ['AWG', 'Afl.', 'Aruban Florin'],
+  ['AZN', '₼', 'Azerbaijani Manat'],
+  ['BAM', 'KM', 'Bosnia-Herzegovina Convertible Mark'],
+  ['BBD', 'BB$', 'Barbadian Dollar'],
+  ['BMD', 'BM$', 'Bermudan Dollar'],
+  ['BND', 'BN$', 'Brunei Dollar'],
+  ['BOB', 'Bs', 'Bolivian Boliviano'],
+  ['BSD', 'BS$', 'Bahamian Dollar'],
+  ['BTN', 'Nu.', 'Bhutanese Ngultrum'],
+  ['BYN', 'Br', 'Belarusian Ruble'],
+  ['BZD', 'BZ$', 'Belize Dollar'],
+  ['COP', 'CO$', 'Colombian Peso'],
+  ['CRC', '₡', 'Costa Rican Colón'],
+  ['CUP', 'CU$', 'Cuban Peso'],
+  ['CZK', 'Kč', 'Czech Koruna'],
+  ['DOP', 'DO$', 'Dominican Peso'],
+  ['FJD', 'FJ$', 'Fijian Dollar'],
+  ['FKP', 'FK£', 'Falkland Islands Pound'],
+  ['GEL', '₾', 'Georgian Lari'],
+  ['GIP', 'GI£', 'Gibraltar Pound'],
+  ['GTQ', 'Q', 'Guatemalan Quetzal'],
+  ['GYD', 'GY$', 'Guyanaese Dollar'],
+  ['HNL', 'L', 'Honduran Lempira'],
+  ['HTG', 'G', 'Haitian Gourde'],
+  ['HUF', 'Ft', 'Hungarian Forint'],
+  ['ILS', '₪', 'Israeli New Shekel'],
+  ['IRR', '﷼', 'Iranian Rial'],
+  ['JMD', 'JM$', 'Jamaican Dollar'],
+  ['KGS', '⃀', 'Kyrgystani Som'],
+  ['KHR', '៛', 'Cambodian Riel'],
+  ['KYD', 'KY$', 'Cayman Islands Dollar'],
+  ['KZT', '₸', 'Kazakhstani Tenge'],
+  ['LAK', '₭', 'Laotian Kip'],
+  ['LBP', 'L£', 'Lebanese Pound'],
+  ['MDL', 'L', 'Moldovan Leu'],
+  ['MKD', 'ден', 'Macedonian Denar'],
+  ['MMK', 'K', 'Myanmar Kyat'],
+  ['MNT', '₮', 'Mongolian Tugrik'],
+  ['MOP', 'MOP$', 'Macanese Pataca'],
+  ['MVR', 'Rf', 'Maldivian Rufiyaa'],
+  ['NIO', 'NIO', 'Nicaraguan Córdoba'],
+  ['PEN', 'S/', 'Peruvian Sol'],
+  ['PGK', 'K', 'Papua New Guinean Kina'],
+  ['PYG', '₲', 'Paraguayan Guarani'],
+  ['RON', 'lei', 'Romanian Leu'],
+  ['RSD', 'din.', 'Serbian Dinar'],
+  ['SBD', 'SB$', 'Solomon Islands Dollar'],
+  ['SRD', 'SR$', 'Surinamese Dollar'],
+  ['SYP', 'S£', 'Syrian Pound'],
+  ['TJS', 'SM', 'Tajikistani Somoni'],
+  ['TMT', 'm', 'Turkmenistani Manat'],
+  ['TOP', 'T$', 'Tongan Paʻanga'],
+  ['TTD', 'TT$', 'Trinidad & Tobago Dollar'],
+  ['TWD', 'NT$', 'New Taiwan Dollar'],
+  ['UAH', '₴', 'Ukrainian Hryvnia'],
+  ['UYU', 'UY$', 'Uruguayan Peso'],
+  ['UZS', 'UZS', 'Uzbekistani Som'],
+  ['VES', 'Bs.', 'Venezuelan Bolívar'],
+  ['VUV', 'VT', 'Vanuatu Vatu'],
+  ['WST', 'WS$', 'Samoan Tala'],
+  ['XCD', 'EC$', 'East Caribbean Dollar'],
+  ['XCG', 'Cg.', 'Caribbean guilder'],
+  ['YER', '﷼', 'Yemeni Rial'],
+].map(([code, symbol, name]) => ({ code, symbol, name }))
+
 const CURRENCY_SEED = {
   base: 'INR',
-  rows: [
-    { code: 'INR', symbol: '₹', name: 'Indian Rupee', selected: true, enabled: true },
-    { code: 'USD', symbol: '$', name: 'US Dollar', selected: true, enabled: true },
-    { code: 'EUR', symbol: '€', name: 'Euro', selected: true, enabled: false },
-    { code: 'GBP', symbol: '£', name: 'British Pound', selected: true, enabled: false },
-    { code: 'AED', symbol: 'د.إ', name: 'UAE Dirham', selected: false, enabled: false },
-    { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar', selected: false, enabled: false },
-    { code: 'AUD', symbol: 'A$', name: 'Australian Dollar', selected: false, enabled: false },
-    { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar', selected: false, enabled: false },
-    { code: 'JPY', symbol: '¥', name: 'Japanese Yen', selected: false, enabled: false },
-  ],
+  rows: CURRENCY_CATALOG.map((row) => ({
+    ...row,
+    selected: row.code === 'INR',
+    enabled: row.code === 'INR',
+  })),
+}
+
+const CURRENCY_BY_CODE = Object.fromEntries(CURRENCY_CATALOG.map((row) => [row.code, row]))
+
+// Keeps saved data in step with the catalogue: previously saved rows keep their order and
+// enabled state, unknown/retired codes are dropped, and any catalogue currency not present in
+// the saved draft is appended in catalogue order. The base currency is always enabled.
+function normalizeCurrencyDraft(value) {
+  const source = value && typeof value === 'object' ? clone(value) : {}
+  const savedRows = Array.isArray(source.rows) ? source.rows : []
+  const rows = []
+  const seen = new Set()
+
+  savedRows.forEach((row) => {
+    const code = String(row?.code || '').toUpperCase()
+    const catalog = CURRENCY_BY_CODE[code]
+    if (!catalog || seen.has(code)) return
+    seen.add(code)
+    rows.push({
+      code: catalog.code,
+      symbol: catalog.symbol,
+      name: catalog.name,
+      enabled: row.enabled !== undefined ? Boolean(row.enabled) : Boolean(row.selected),
+    })
+  })
+
+  CURRENCY_CATALOG.forEach((catalog) => {
+    if (seen.has(catalog.code)) return
+    rows.push({ ...catalog, enabled: false })
+  })
+
+  const codes = new Set(rows.map((row) => row.code))
+  const requestedBase = String(source.base || CURRENCY_SEED.base).toUpperCase()
+  const base = codes.has(requestedBase) ? requestedBase : CURRENCY_SEED.base
+  return {
+    base,
+    rows: rows.map((row) => {
+      const isBase = row.code === base
+      const enabled = isBase ? true : Boolean(row.enabled)
+      return { ...row, enabled, selected: enabled }
+    }),
+  }
 }
 
 export function CurrencySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('currencies', CURRENCY_SEED)
-  const [draft, setDraft] = useState(() => clone({ ...CURRENCY_SEED, ...saved }))
+  const [draft, setDraft] = useState(() => normalizeCurrencyDraft(saved))
+  const [draggedCode, setDraggedCode] = useState('')
+  const [dragOverCode, setDragOverCode] = useState('')
 
   useEffect(() => {
-    setDraft(clone({ ...CURRENCY_SEED, ...saved }))
+    setDraft(normalizeCurrencyDraft(saved))
   }, [saved])
 
   const baseRow = draft.rows.find((row) => row.code === draft.base)
 
   const setBase = (code) => {
-    setDraft((prev) => ({
-      ...prev,
-      base: code,
-      rows: prev.rows.map((row) => (row.code === code ? { ...row, selected: true, enabled: true } : row)),
-    }))
+    setDraft((prev) =>
+      normalizeCurrencyDraft({
+        ...prev,
+        base: code,
+        rows: prev.rows.map((row) => (row.code === code ? { ...row, selected: true, enabled: true } : row)),
+      }),
+    )
   }
 
   const patchRow = (code, patch) => {
-    setDraft((prev) => ({
-      ...prev,
-      rows: prev.rows.map((row) => (row.code === code ? { ...row, ...patch } : row)),
-    }))
+    setDraft((prev) =>
+      normalizeCurrencyDraft({
+        ...prev,
+        rows: prev.rows.map((row) => (row.code === code ? { ...row, ...patch } : row)),
+      }),
+    )
   }
 
-  const save = () => {
-    setSaved(draft)
-    toast?.('Currency settings saved')
+  const moveRow = (code, toIndex) => {
+    setDraft((prev) => {
+      const fromIndex = prev.rows.findIndex((row) => row.code === code)
+      if (fromIndex < 0 || toIndex < 0 || toIndex >= prev.rows.length || fromIndex === toIndex) return prev
+      const rows = [...prev.rows]
+      const [moved] = rows.splice(fromIndex, 1)
+      rows.splice(toIndex, 0, moved)
+      return { ...prev, rows }
+    })
+  }
+
+  const reorderByDrop = (targetCode) => {
+    const code = draggedCode
+    setDraggedCode('')
+    setDragOverCode('')
+    if (!code || code === targetCode) return
+    setDraft((prev) => {
+      const fromIndex = prev.rows.findIndex((row) => row.code === code)
+      const toIndex = prev.rows.findIndex((row) => row.code === targetCode)
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return prev
+      const rows = [...prev.rows]
+      const [moved] = rows.splice(fromIndex, 1)
+      rows.splice(toIndex, 0, moved)
+      return { ...prev, rows }
+    })
+  }
+
+  const onHandleKeyDown = (event, index) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    const target = event.key === 'ArrowUp' ? index - 1 : index + 1
+    if (target < 0 || target >= draft.rows.length) return
+    moveRow(draft.rows[index].code, target)
+  }
+
+  const dragProps = (row) => ({
+    draggable: true,
+    onDragStart: (event) => {
+      setDraggedCode(row.code)
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/plain', row.code)
+    },
+    onDragOver: (event) => {
+      if (!draggedCode) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (row.code === draggedCode) {
+        if (dragOverCode) setDragOverCode('')
+        return
+      }
+      if (dragOverCode !== row.code) setDragOverCode(row.code)
+    },
+    onDrop: (event) => {
+      event.preventDefault()
+      reorderByDrop(row.code)
+    },
+    onDragEnd: () => {
+      setDraggedCode('')
+      setDragOverCode('')
+    },
+  })
+
+  const save = async () => {
+    const next = normalizeCurrencyDraft(draft)
+    setDraft(next)
+    const synced = await setSaved(next)
+    toast?.(
+      synced
+        ? 'Currency settings saved'
+        : 'Currency settings could not sync to the server — saved on this device only',
+    )
   }
 
   return (
@@ -126,30 +394,47 @@ export function CurrencySettings() {
         </Grid>
       </Card>
 
-      <Card title="Enabled Currencies" subtitle="Tick the currencies you want to use on invoices and payments." pad={false}>
+      <Card
+        title="Enabled Currencies"
+        subtitle="Drag the handle to reorder the list. Use the switch to enable a currency on invoices and payments."
+        pad={false}
+      >
         <div className="set-currency-list">
-          {draft.rows.map((row) => {
+          {draft.rows.map((row, index) => {
             const isBase = row.code === draft.base
+            const rowClass = [
+              'set-currency-row',
+              row.enabled ? 'is-enabled' : '',
+              draggedCode === row.code ? 'is-dragging' : '',
+              dragOverCode === row.code && draggedCode !== row.code ? 'is-drag-over' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
             return (
-              <div key={row.code} className={`set-currency-row ${row.enabled ? 'is-enabled' : ''}`}>
-                <Checkbox
-                  checked={row.selected}
-                  disabled={isBase}
-                  onChange={(value) => patchRow(row.code, { selected: value })}
-                  label=""
-                />
-                <div className="set-currency-code">
-                  <strong>{row.code}</strong>
-                  <span>{row.symbol}</span>
-                </div>
+              <div key={row.code} className={rowClass} {...dragProps(row)}>
+                <button
+                  type="button"
+                  className="set-drag-handle"
+                  aria-label={`Reorder ${row.code}`}
+                  title="Drag to reorder, or focus and press the Up / Down arrow keys"
+                  onKeyDown={(event) => onHandleKeyDown(event, index)}
+                >
+                  <GripIcon size={16} />
+                </button>
+                <span className="set-currency-ord">{index + 1}</span>
+                <span className="set-currency-sym" aria-hidden="true">
+                  {row.symbol}
+                </span>
                 <div className="set-currency-name">
-                  {row.name}
+                  <strong>{row.code}</strong>
+                  <span className="set-currency-sep">—</span>
+                  <span>{row.name}</span>
                   {isBase && <Badge tone="cyan">Default</Badge>}
                 </div>
                 <Toggle
                   checked={row.enabled || isBase}
                   disabled={isBase}
-                  onChange={(value) => patchRow(row.code, { enabled: value, selected: value ? true : row.selected })}
+                  onChange={(value) => patchRow(row.code, { enabled: value, selected: value })}
                   label={`Enable ${row.code}`}
                 />
               </div>
@@ -191,9 +476,13 @@ export function PayrollSettings() {
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
-  const save = () => {
-    setSaved(draft)
-    toast?.('Payroll settings saved')
+  const save = async () => {
+    const synced = await setSaved(draft)
+    toast?.(
+      synced
+        ? 'Payroll settings saved'
+        : 'Payroll settings could not sync to the server — saved on this device only',
+    )
   }
 
   return (
@@ -302,6 +591,7 @@ export function PayrollSettings() {
           checked={draft.recoverAdvance}
           onChange={(value) => set('recoverAdvance', value)}
           label="Recover each advance from the salary of the month it was given"
+          hint="Record Payment and Run Payroll list and fill in only the advances given in the salary month, and instalment advances. An advance from an earlier month that is still owed is not filled in: type a larger amount to recover it. Off: every advance still owed is offered, oldest first."
         />
       </Card>
 
@@ -310,6 +600,7 @@ export function PayrollSettings() {
           checked={draft.emailPayslip}
           onChange={(value) => set('emailPayslip', value)}
           label="Email the payslip to the employee when a salary is marked Paid"
+          hint="Within a few minutes of a salary becoming Paid, the employee gets an email with the net pay, gross, deductions, payment date, mode and reference, and the payslip attached, sent to the email address on their employee record. Each salary is emailed once. Salaries already Paid when you switch this on are not emailed."
         />
       </Card>
 
@@ -332,7 +623,7 @@ export function PayrollSettings() {
 const PAYMENT_TERMS_SEED = [
   { id: 'pt-advance', name: 'Advance Payment', description: 'Paid in full before the work begins.', type: 'days', value: 0, isDefault: false, active: true },
   { id: 'pt-immediate', name: 'Immediately Due', description: 'Payment is due as soon as the invoice is raised.', type: 'days', value: 0, isDefault: false, active: true },
-  { id: 'pt-cod', name: 'COD', description: 'Cash on delivery.', type: 'custom', rule: 'Due immediately', value: 0, isDefault: false, active: true },
+  { id: 'pt-cod', name: 'COD', description: 'Cash on delivery.', type: 'days', value: 0, isDefault: false, active: true },
   { id: 'pt-net7', name: 'NET 7', description: 'Due within 7 days of the invoice date.', type: 'days', value: 7, isDefault: false, active: true },
   { id: 'pt-net14', name: 'NET 14', description: 'Due within 14 days of the invoice date.', type: 'days', value: 14, isDefault: false, active: true },
   { id: 'pt-net30', name: 'NET 30', description: 'Standard 30 day credit period.', type: 'days', value: 30, isDefault: true, active: true },
@@ -376,11 +667,20 @@ function QuickList({ title, subtitle, items, onChange, placeholder, labelKey = '
   const add = () => {
     const value = text.trim()
     if (!value) return
-    onChange([...items, { id: uid('item'), [labelKey]: value, isDefault: items.length === 0 }])
+    const hasDefault = items.some((item) => item.isDefault)
+    onChange([...items, { id: uid('item'), [labelKey]: value, isDefault: !hasDefault }])
     setText('')
   }
 
   const makeDefault = (id) => onChange(items.map((item) => ({ ...item, isDefault: item.id === id })))
+
+  const remove = (id) => {
+    const next = items.filter((item) => item.id !== id)
+    if (items.find((item) => item.id === id)?.isDefault && next.length > 0) {
+      next[0] = { ...next[0], isDefault: true }
+    }
+    onChange(next)
+  }
 
   const saveEdit = (id) => {
     const value = editText.trim()
@@ -434,11 +734,7 @@ function QuickList({ title, subtitle, items, onChange, placeholder, labelKey = '
                 >
                   Edit
                 </button>
-                <button
-                  type="button"
-                  className="set-link is-danger"
-                  onClick={() => onChange(items.filter((row) => row.id !== item.id))}
-                >
+                <button type="button" className="set-link is-danger" onClick={() => remove(item.id)}>
                   Delete
                 </button>
               </div>
@@ -453,9 +749,9 @@ function QuickList({ title, subtitle, items, onChange, placeholder, labelKey = '
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), add())}
         />
-        <button type="button" className="set-btn is-soft" onClick={add} aria-label={addLabel} title={addLabel}>
-          <PlusIcon size={16} /> Add
-        </button>
+        <IconButton label={addLabel} onClick={add} className="set-quick-add-btn">
+          <PlusIcon size={16} />
+        </IconButton>
       </div>
     </Card>
   )
@@ -512,11 +808,6 @@ export function PaymentDeliveryTerms() {
     toast?.(editingId ? 'Payment term updated' : `${record.name} added`)
   }
 
-  const makeDefault = (id) => {
-    setTerms(terms.map((term) => ({ ...term, isDefault: term.id === id })))
-    toast?.('Default payment term updated')
-  }
-
   const removeTerm = (id) => {
     const next = terms.filter((term) => term.id !== id)
     if (terms.find((term) => term.id === id)?.isDefault && next.length > 0) next[0] = { ...next[0], isDefault: true }
@@ -556,13 +847,13 @@ export function PaymentDeliveryTerms() {
                   <td>{paymentRule(term)}</td>
                   <td>
                     {term.isDefault ? (
-                      <span className="set-default-mark">
-                        <CheckCircleFilledIcon size={17} /> Default
+                      <span className="set-default-mark" title="Default payment term" aria-label="Default payment term">
+                        <CheckCircleFilledIcon size={17} />
                       </span>
                     ) : (
-                      <button type="button" className="set-link is-muted" onClick={() => makeDefault(term.id)}>
-                        Make default
-                      </button>
+                      <span className="set-dash" aria-label="Not default">
+                        —
+                      </span>
                     )}
                   </td>
                   <td>
@@ -751,6 +1042,7 @@ export function Troubleshoot() {
               <Accordion
                 key={check.key}
                 title={check.title}
+                subtitle={check.desc}
                 open={open}
                 onToggle={(next) => setOpenKey(next ? check.key : '')}
                 right={
@@ -759,7 +1051,6 @@ export function Troubleshoot() {
                   </span>
                 }
               >
-                <p className="set-para">{check.desc}</p>
                 <div className="set-check-result">
                   <CheckCircleIcon size={16} /> No problems found — all records checked are healthy.
                 </div>
@@ -889,6 +1180,7 @@ const TERMINOLOGY_PRESETS = [
 export function TerminologySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('terminology', { preset: 'generic', values: TERMINOLOGY_DEFAULTS })
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [draft, setDraft] = useState(() => ({
     preset: saved.preset || 'generic',
     values: clone({ ...TERMINOLOGY_DEFAULTS, ...saved.values }),
@@ -915,12 +1207,16 @@ export function TerminologySettings() {
     toast?.('Terminology reset to generic defaults — save to apply')
   }
 
-  const save = () => {
-    setSaved({
+  const save = async () => {
+    const synced = await setSaved({
       preset: draft.preset,
       values: clone({ ...TERMINOLOGY_DEFAULTS, ...draft.values }),
     })
-    toast?.('Terminology saved')
+    toast?.(
+      synced
+        ? 'Terminology saved'
+        : 'Terminology could not sync to the server — saved on this device only',
+    )
   }
 
   return (
@@ -928,9 +1224,14 @@ export function TerminologySettings() {
       title="Terminology"
       subtitle="Rename the common records in Laabam so they match the words your team uses every day."
       actions={
-        <button type="button" className="set-btn is-primary" onClick={save}>
-          Save Terminology
-        </button>
+        <>
+          <button type="button" className="set-link set-tutorial-link" onClick={() => setTutorialOpen(true)}>
+            <PlayCircleIcon size={16} /> Watch Tutorial
+          </button>
+          <button type="button" className="set-btn is-primary" onClick={save}>
+            Save Terminology
+          </button>
+        </>
       }
     >
       <Card
@@ -995,6 +1296,41 @@ export function TerminologySettings() {
           </table>
         </div>
       </Card>
+
+      <Modal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Terminology Tutorial"
+        subtitle="Rename common records to match the words your team uses every day."
+        size="sm"
+        footer={
+          <button type="button" className="set-btn is-primary" onClick={() => setTutorialOpen(false)}>
+            Got it
+          </button>
+        }
+      >
+        <div className="set-stack">
+          <ol className="set-tutorial-steps">
+            <li>
+              <strong>Start from a preset.</strong> Pick the industry closest to your business to rename common
+              records in one click.
+            </li>
+            <li>
+              <strong>Fine-tune each word.</strong> Edit the singular and plural labels for employees, products,
+              categories, customers, vendors, warehouses and bookings.
+            </li>
+            <li>
+              <strong>Press Save Terminology.</strong> The new labels are used across menus, lists and forms for
+              everyone in your company.
+            </li>
+          </ol>
+          <InfoBanner tone="tip">
+            <p>
+              You can switch back to <strong>Generic (default)</strong> at any time with Reset to defaults, then save.
+            </p>
+          </InfoBanner>
+        </div>
+      </Modal>
     </SetPage>
   )
 }
@@ -1203,8 +1539,7 @@ export function ServiceLocations() {
             <NumberInput value={form.sortOrder} onChange={(event) => set('sortOrder', Number(event.target.value))} />
           </Field>
           <div className="set-field set-check-align">
-            <span className="set-label">Active</span>
-            <Checkbox checked={form.active} onChange={(value) => set('active', value)} label="Location is active" />
+            <Checkbox checked={form.active} onChange={(value) => set('active', value)} label="Active" />
           </div>
           <Field label="Notes" className="set-span-3">
             <TextArea rows={3} value={form.notes} placeholder="Internal notes about this location" onChange={(event) => set('notes', event.target.value)} />
@@ -1502,7 +1837,16 @@ export function ChangeHistory() {
                         <Badge tone={entry.action === 'Created' ? 'green' : entry.action === 'Blocked' ? 'red' : 'cyan'}>{entry.action}</Badge>
                       </td>
                       <td>
-                        <div className="set-cell-main">{entry.recordId}</div>
+                        <div className="set-cell-main">
+                          <button
+                            type="button"
+                            className="set-link set-record-link"
+                            title="View audit log"
+                            onClick={() => setViewing(entry)}
+                          >
+                            {entry.recordId}
+                          </button>
+                        </div>
                         <div className="set-cell-sub">{entry.recordType}</div>
                       </td>
                       <td>

@@ -65,6 +65,21 @@ function App() {
     setActiveCompanyId(company.id)
   }
 
+  // Keeps the company pill, switcher and Profile settings in sync after Company Profile saves.
+  const handleCompanyUpdated = (updated) => {
+    if (!updated?.id) return
+    setSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            companies: prev.companies.map((company) =>
+              String(company.id) === String(updated.id) ? { ...company, ...updated } : company,
+            ),
+          }
+        : prev,
+    )
+  }
+
   const handleSelectCompany = (company) => {
     setStoredCompanyId(company.id)
     setActiveCompanyId(company.id)
@@ -113,6 +128,7 @@ function App() {
       companies={session.companies}
       onSelectCompany={handleSelectCompany}
       onCompanyCreated={handleCompanyCreated}
+      onCompanyUpdated={handleCompanyUpdated}
       onLogout={handleLogout}
     />
   )

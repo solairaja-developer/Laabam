@@ -1,12 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { getToken, settingsApi } from '../../api/auth.js'
 
 /* ============================================================
-   Settings store — per-company localStorage persistence
+   Settings store — per-company persistence
+   SQL Server (dbo.CompanySettings) is the source of truth; localStorage
+   is a fast per-company cache that keeps the UI instant while saving.
    ============================================================ */
 
 export const SettingsCtx = createContext(null)
 export const CHANGE_EVENT = 'lb-settings-change'
 export const RESET_EVENT = 'lb-settings-reset'
+export const HYDRATE_EVENT = 'lb-settings-hydrated'
 
 export function settingsKey(companyId, key) {
   return `lb_settings_${companyId}_${key}`
@@ -14,6 +18,84 @@ export function settingsKey(companyId, key) {
 
 export function auditKey(companyId) {
   return `lb_audit_${companyId}`
+}
+
+/* ============================================================
+   Backend sync
+   ============================================================ */
+
+// One sequential queue per company+key so rapid saves land on the server in order.
+const saveQueues = new Map()
+
+function pushSettingToServer(companyId, key, value) {
+  const token = getToken()
+  if (!companyId || !token) return Promise.resolve(true)
+
+  const queueId = `${companyId}:${key}`
+  const previous = saveQueues.get(queueId) || Promise.resolve()
+  const next = previous.catch(() => {}).then(() => settingsApi.saveKey(companyId, key, value, token))
+  saveQueues.set(queueId, next)
+  next
+    .catch((err) => {
+      console.warn(`[settings] could not save "${key}" to the server:`, err?.message || err)
+    })
+    .finally(() => {
+      if (saveQueues.get(queueId) === next) saveQueues.delete(queueId)
+    })
+
+  // Callers that want to react to a failed sync get `false`; the UI never sees an unhandled rejection.
+  return next.then(
+    () => true,
+    () => false,
+  )
+}
+
+/**
+ * Loads every saved settings section for a company from the server into the local cache and
+ * notifies mounted `useSetting` hooks. Settings that only exist on this device (from before
+ * server persistence) are pushed up on first run so nothing is lost.
+ */
+export async function hydrateSettings(companyId) {
+  const token = getToken()
+  if (!companyId || !token) return false
+
+  const result = await settingsApi.get(companyId, token)
+  const serverSettings =
+    result?.settings && typeof result.settings === 'object' && !Array.isArray(result.settings)
+      ? result.settings
+      : {}
+  const prefix = `lb_settings_${companyId}_`
+
+  for (const [key, value] of Object.entries(serverSettings)) {
+    try {
+      localStorage.setItem(prefix + key, JSON.stringify(value))
+    } catch {
+      // Cache writes are best-effort; the value is still delivered to hooks below.
+    }
+  }
+
+  const localOnly = []
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const fullKey = localStorage.key(i)
+      if (!fullKey || !fullKey.startsWith(prefix)) continue
+      const key = fullKey.slice(prefix.length)
+      if (!Object.prototype.hasOwnProperty.call(serverSettings, key)) localOnly.push(key)
+    }
+  } catch {
+    // Storage may be unavailable.
+  }
+  for (const key of localOnly) {
+    try {
+      const raw = localStorage.getItem(prefix + key)
+      if (raw !== null) pushSettingToServer(companyId, key, JSON.parse(raw))
+    } catch {
+      // Skip malformed local values.
+    }
+  }
+
+  window.dispatchEvent(new CustomEvent(HYDRATE_EVENT, { detail: { companyId } }))
+  return true
 }
 
 export function uid(prefix = 'id') {
@@ -148,11 +230,19 @@ export function useSetting(key, initial) {
       valueRef.current = next
       setValueState(next)
     }
+    const onHydrate = (event) => {
+      if (String(event.detail?.companyId) !== String(companyId)) return
+      const next = read()
+      valueRef.current = next
+      setValueState(next)
+    }
     window.addEventListener(CHANGE_EVENT, onChange)
     window.addEventListener(RESET_EVENT, onReset)
+    window.addEventListener(HYDRATE_EVENT, onHydrate)
     return () => {
       window.removeEventListener(CHANGE_EVENT, onChange)
       window.removeEventListener(RESET_EVENT, onReset)
+      window.removeEventListener(HYDRATE_EVENT, onHydrate)
     }
   }, [storageKey, companyId, read])
 
@@ -169,14 +259,16 @@ export function useSetting(key, initial) {
       window.dispatchEvent(
         new CustomEvent(CHANGE_EVENT, { detail: { storageKey, value: resolved } }),
       )
+      // Resolves to true when the section reached SQL Server, false when the sync failed.
+      return pushSettingToServer(companyId, key, resolved)
     },
-    [storageKey],
+    [storageKey, companyId, key],
   )
 
   return [value, setValue]
 }
 
-export function resetAllSettings(companyId) {
+export async function resetAllSettings(companyId) {
   try {
     const prefix = `lb_settings_${companyId}_`
     const remove = []
@@ -189,6 +281,16 @@ export function resetAllSettings(companyId) {
     // Ignore storage errors.
   }
   window.dispatchEvent(new CustomEvent(RESET_EVENT, { detail: { companyId } }))
+
+  const token = getToken()
+  if (!companyId || !token) return true
+  try {
+    await settingsApi.clear(companyId, token)
+    return true
+  } catch (err) {
+    console.warn('[settings] could not clear settings on the server:', err?.message || err)
+    return false
+  }
 }
 
 /* ============================================================
