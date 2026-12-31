@@ -1,6 +1,7 @@
-import sql from 'mssql/msnodesqlv8.js'
+import sql from 'mssql'
 import { config } from './config.js'
 import { slugify } from './slug.js'
+import { ensureProductsSchema } from './productsSchema.js'
 
 const { server, database, user, password, odbcDriver, connectionString } = config.db
 
@@ -9,23 +10,74 @@ function braced(value) {
   return `{${String(value).replace(/}/g, '}}')}}`
 }
 
-// Builds the ODBC connection string for ODBC Driver 18:
-// - DB_CONNECTION_STRING wins when set (full manual override).
-// - DB_USER + DB_PASSWORD → SQL authentication (remote / hosted SQL Server).
-// - otherwise Windows Authentication (Trusted Connection, e.g. local SQL Express).
-// TrustServerCertificate is needed for self-signed certificates (local Express, shared hosting).
-const resolvedConnectionString =
-  connectionString ||
-  (user
-    ? `Driver={${odbcDriver}};Server=${server};Database=${database};Uid=${user};Pwd=${braced(password)};Encrypt=Yes;TrustServerCertificate=Yes;MultipleActiveResultSets=True;`
-    : `Driver={${odbcDriver}};Server=${server};Database=${database};Trusted_Connection=Yes;TrustServerCertificate=Yes;Encrypt=Yes;`)
+function unbrace(value) {
+  if (value.startsWith('{') && value.endsWith('}')) {
+    return value.slice(1, -1).replace(/}}/g, '}')
+  }
+  return value
+}
 
-export const pool = new sql.ConnectionPool({
-  connectionString: resolvedConnectionString,
-  connectionTimeout: 15000,
-  requestTimeout: 15000,
-  pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
-})
+function parseOdbcConnectionString(connStr) {
+  const parts = {}
+  const regex = /([^=;]+)=({(?:[^}]|}})*\}|[^;]*)/g
+  let match
+  while ((match = regex.exec(connStr)) !== null) {
+    parts[match[1].trim().toLowerCase()] = unbrace(match[2].trim())
+  }
+  return parts
+}
+
+function splitServerAndPort(rawServer) {
+  const commaIdx = rawServer.indexOf(',')
+  if (commaIdx === -1) return { host: rawServer, port: undefined }
+  const host = rawServer.slice(0, commaIdx).trim()
+  const port = Number(rawServer.slice(commaIdx + 1).trim())
+  return { host, port: Number.isFinite(port) && port > 0 ? port : undefined }
+}
+
+const parsedOdbc = connectionString ? parseOdbcConnectionString(connectionString) : null
+const useWindowsAuth = parsedOdbc
+  ? /^yes|true|1$/i.test(parsedOdbc.trusted_connection || '')
+  : !user
+
+async function createPool() {
+  if (useWindowsAuth) {
+    const { default: msnodesql } = await import('mssql/msnodesqlv8.js')
+    const resolvedConnectionString =
+      connectionString ||
+      `Driver={${odbcDriver}};Server=${server};Database=${database};Trusted_Connection=Yes;TrustServerCertificate=Yes;Encrypt=Yes;`
+    return new msnodesql.ConnectionPool({
+      connectionString: resolvedConnectionString,
+      connectionTimeout: 15000,
+      requestTimeout: 15000,
+      pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
+    })
+  }
+
+  const rawServer = parsedOdbc?.server || server
+  const { host, port } = splitServerAndPort(rawServer)
+  const resolvedDatabase = parsedOdbc?.database || database
+  const resolvedUser = parsedOdbc?.uid || parsedOdbc?.['user id'] || user
+  const resolvedPassword = parsedOdbc?.pwd || parsedOdbc?.password || password
+  const encrypt = parsedOdbc?.encrypt ? !/^no|false|0$/i.test(parsedOdbc.encrypt) : true
+  const trustServerCertificate = parsedOdbc?.trustservercertificate
+    ? /^yes|true|1$/i.test(parsedOdbc.trustservercertificate)
+    : true
+
+  return new sql.ConnectionPool({
+    server: host,
+    ...(port ? { port } : {}),
+    database: resolvedDatabase,
+    user: resolvedUser,
+    password: resolvedPassword,
+    options: { encrypt, trustServerCertificate },
+    connectionTimeout: 15000,
+    requestTimeout: 15000,
+    pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
+  })
+}
+
+export const pool = await createPool()
 
 pool.on('error', (err) => {
   console.error('[db] pool error:', err.message)
@@ -124,6 +176,7 @@ export async function connectDb() {
   await pool.connect()
   await pool.request().query(CREATE_TABLES)
   await pool.request().query(CREATE_INDEXES)
+  await ensureProductsSchema()
   const updated = await backfillCompanySlugs()
   console.log(
     `[db] connected to "${database}" on "${server}" (dbo.Users, dbo.Companies ready${

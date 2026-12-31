@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import sql from 'mssql/msnodesqlv8.js'
+import sql from 'mssql'
 import { pool } from '../db.js'
 import { requireAuth } from '../middleware/auth.js'
 import { slugify } from '../slug.js'

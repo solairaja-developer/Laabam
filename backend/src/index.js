@@ -4,6 +4,7 @@ import cors from 'cors'
 import { connectDb, closeDb, pool } from './db.js'
 import authRoutes from './routes/auth.js'
 import companyRoutes from './routes/company.js'
+import productsRoutes from './routes/products.js'
 
 const app = express()
 
@@ -22,6 +23,7 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/company', companyRoutes)
+app.use('/api/products', productsRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Route not found.' })

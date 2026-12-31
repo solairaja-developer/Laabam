@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Calculator from './Calculator.jsx'
 import CompanySwitcher from './CompanySwitcher.jsx'
 import DashboardOverview from './DashboardOverview.jsx'
+import ProductsModule, { PRODUCTS_VIEWS } from './products/ProductsModule.jsx'
 import SettingsModule from './settings/SettingsModule.jsx'
 import { SETTINGS_ITEMS, SETTINGS_NAV_GROUPS } from './settings/nav.js'
 import Logo from './Logo.jsx'
@@ -407,12 +408,6 @@ const NAV_MENUS = {
     icon: BoxIcon,
     groups: [
       {
-        label: 'Dashboard',
-        items: [
-          { id: 'products-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
-        ],
-      },
-      {
         label: 'Catalogue',
         items: [
           {
@@ -422,38 +417,40 @@ const NAV_MENUS = {
             view: 'products',
             favorite: true,
           },
-          { id: 'add-product', label: 'Add Product', icon: PlusIcon, view: 'add-product' },
-          {
-            id: 'product-categories',
-            label: 'Product Categories',
-            icon: GridIcon,
-            view: 'product-categories',
-          },
-          {
-            id: 'price-lists',
-            label: 'Price Lists',
-            icon: IndianRupeeIcon,
-            view: 'price-lists',
-          },
+          { id: 'add-product', label: 'Add Product / Service', icon: PlusIcon, view: 'add-product' },
+          { id: 'add-bundle', label: 'Add Bundle', icon: PlusIcon, view: 'add-bundle' },
         ],
       },
       {
-        label: 'Quick actions',
+        label: 'Inventory & Stock',
         items: [
-          {
-            id: 'products-qa-add',
-            label: 'Add Product',
-            icon: PlusIcon,
-            view: 'add-product',
-            quick: true,
-          },
-          {
-            id: 'products-qa-price',
-            label: 'New Price List',
-            icon: PlusIcon,
-            view: 'price-lists',
-            quick: true,
-          },
+          { id: 'stock-overview', label: 'Stock Overview', icon: BarChartIcon, view: 'stock-overview' },
+          { id: 'stock-adjustments', label: 'Stock Adjustments', icon: RefreshIcon, view: 'stock-adjustments' },
+          { id: 'create-stock-adjustment', label: 'Create Stock Adjustment', icon: PlusIcon, view: 'create-stock-adjustment' },
+          { id: 'warehouses', label: 'Warehouses', icon: BuildingIcon, view: 'warehouses' },
+          { id: 'stock-by-branch', label: 'Stock by Branch', icon: GridIcon, view: 'stock-by-branch' },
+          { id: 'stock-locations', label: 'Stock Locations', icon: GridIcon, view: 'stock-locations' },
+          { id: 'inventory-valuation', label: 'Inventory Valuation', icon: IndianRupeeIcon, view: 'inventory-valuation' },
+          { id: 'reorder-alerts', label: 'Reorder Alerts', icon: BellIcon, view: 'reorder-alerts' },
+          { id: 'batch-stock-report', label: 'Batch Stock Report', icon: FileTextIcon, view: 'batch-stock-report' },
+        ],
+      },
+      {
+        label: 'Pricing',
+        items: [
+          { id: 'price-groups', label: 'Price Groups', icon: IndianRupeeIcon, view: 'price-groups' },
+          { id: 'pricing-matrix', label: 'Pricing Matrix', icon: GridIcon, view: 'pricing-matrix' },
+          { id: 'rate-change-history', label: 'Rate Change History', icon: LineChartIcon, view: 'rate-change-history' },
+        ],
+      },
+      {
+        label: 'Masters',
+        items: [
+          { id: 'product-categories', label: 'Categories', icon: GridIcon, view: 'product-categories' },
+          { id: 'brands', label: 'Brands', icon: StarIcon, view: 'brands' },
+          { id: 'units', label: 'Units of Measurement', icon: CalculatorIcon, view: 'units' },
+          { id: 'manufacturers', label: 'Manufacturers', icon: BuildingIcon, view: 'manufacturers' },
+          { id: 'product-attributes', label: 'Product Attributes', icon: SettingsIcon, view: 'product-attributes' },
         ],
       },
     ],
@@ -610,7 +607,7 @@ const SECTION_VIEWS = {
   customers: ['customers', 'add-customer', 'customer-ledger', 'receivables'],
   expenses: ['expenses', 'add-expense', 'expense-categories', 'recurring-expenses'],
   calculator: ['calculator', 'gst-calculator', 'tds-calculator'],
-  products: ['products', 'add-product', 'product-categories', 'price-lists'],
+  products: PRODUCTS_VIEWS,
   settings: ['settings', 'team', 'bank-accounts', 'opening-balances', 'journal', 'payments'],
   profile: ['profile'],
   help: ['help'],
@@ -1853,7 +1850,20 @@ export default function Dashboard({
               onSectionChange={setSettingsSection}
             />
           )}
-          {!isDashboard && !isProfile && activeView !== 'settings' && (
+          {PRODUCTS_VIEWS.includes(activeView) && (
+            <ProductsModule
+              key={company.id}
+              viewId={activeView}
+              onNavigate={go}
+              onOpenInventorySettings={() => {
+                setSettingsSection('inventory-settings')
+                setSettingsTarget({ section: 'inventory-settings', nonce: Date.now() })
+                go('settings')
+              }}
+              toast={showToast}
+            />
+          )}
+          {!isDashboard && !isProfile && activeView !== 'settings' && !PRODUCTS_VIEWS.includes(activeView) && (
             <PlaceholderView viewId={activeView} onBack={() => go('dashboard')} />
           )}
         </main>
