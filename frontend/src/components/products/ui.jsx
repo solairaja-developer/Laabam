@@ -239,4 +239,96 @@ export function useAsyncSubmit() {
   return { submitting, run }
 }
 
+export function usePagination(items = [], defaultSize = 50) {
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(defaultSize)
+
+  const total = items.length
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const startIndex = (safePage - 1) * pageSize
+  const pagedItems = items.slice(startIndex, startIndex + pageSize)
+
+  return {
+    page: safePage,
+    setPage,
+    pageSize,
+    setPageSize: (nextSize) => {
+      setPageSize(Number(nextSize) || 50)
+      setPage(1)
+    },
+    total,
+    totalPages,
+    startIndex,
+    pagedItems,
+  }
+}
+
+export function DataTablePagination({
+  page,
+  totalPages,
+  pageSize,
+  total,
+  onPageChange,
+  onPageSizeChange,
+}) {
+  const start = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const end = Math.min(total, page * pageSize)
+  const pages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+    if (totalPages <= 5) return i + 1
+    if (page <= 3) return i + 1
+    if (page >= totalPages - 2) return totalPages - 4 + i
+    return page - 2 + i
+  })
+
+  return (
+    <div className="prd-pagination">
+      <div className="prd-pagination-left">
+        <span>Show</span>
+        <SelectInput
+          value={String(pageSize)}
+          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          options={[
+            { value: '50', label: '50' },
+            { value: '100', label: '100' },
+            { value: '250', label: '250' },
+          ]}
+          style={{ width: 78 }}
+        />
+        <span>
+          Showing {start} to {end} of {total} results
+        </span>
+      </div>
+      <div className="prd-pagination-right">
+        <button
+          type="button"
+          className="prd-page-btn"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+        >
+          « Previous
+        </button>
+        {pages.map((p) => (
+          <button
+            key={p}
+            type="button"
+            className={`prd-page-btn ${p === page ? 'is-active' : ''}`}
+            onClick={() => onPageChange(p)}
+          >
+            {p}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="prd-page-btn"
+          disabled={page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+        >
+          Next »
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export { Modal, SelectInput }

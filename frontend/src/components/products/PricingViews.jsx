@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { computeGroupPrice } from './data.js'
 import {
+  DataTablePagination,
   FormField,
   Modal,
   PageHeader,
@@ -9,6 +10,7 @@ import {
   TextInput,
   TutorialModal,
   useAsyncSubmit,
+  usePagination,
 } from './ui.jsx'
 import {
   Checkbox,
@@ -74,6 +76,7 @@ export function PriceGroupsView({
     setModalOpen(true)
   }
 
+  const pgPagination = usePagination(priceGroups, 50)
   const counts = useMemo(
     () => ({
       total: priceGroups.length,
@@ -128,7 +131,7 @@ export function PriceGroupsView({
               </tr>
             </thead>
             <tbody>
-              {priceGroups.map((pg) => {
+              {pgPagination.pagedItems.map((pg) => {
                 const pricedCount = Object.keys(matrixPrices).filter((k) =>
                   k.endsWith(`:${pg.id}`),
                 ).length
@@ -163,6 +166,14 @@ export function PriceGroupsView({
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={pgPagination.page}
+          totalPages={pgPagination.totalPages}
+          pageSize={pgPagination.pageSize}
+          total={pgPagination.total}
+          onPageChange={pgPagination.setPage}
+          onPageSizeChange={pgPagination.setPageSize}
+        />
       </div>
 
       <Modal
@@ -286,8 +297,6 @@ export function PricingMatrixView({
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [draftEdits, setDraftEdits] = useState({})
-  const [page, setPage] = useState(1)
-  const pageSize = 8
   const { submitting, run } = useAsyncSubmit()
 
   // Bulk Fill Modal
@@ -312,8 +321,7 @@ export function PricingMatrixView({
     })
   }, [products, search, categoryId])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
+  const matrixPg = usePagination(filtered, 50)
   const editCount = Object.keys(draftEdits).length
 
   const previewGroup = priceGroups.find((g) => g.id === bulkGroupId)
@@ -393,7 +401,7 @@ export function PricingMatrixView({
             value={search}
             onChange={(val) => {
               setSearch(val)
-              setPage(1)
+              matrixPg.setPage(1)
             }}
             placeholder="Search by name / SKU / barcode..."
             className="prd-toolbar-grow"
@@ -402,7 +410,7 @@ export function PricingMatrixView({
             value={categoryId}
             onChange={(e) => {
               setCategoryId(e.target.value)
-              setPage(1)
+              matrixPg.setPage(1)
             }}
             placeholder="All Categories"
             options={categories.map((c) => ({ value: c.id, label: c.name }))}
@@ -440,7 +448,7 @@ export function PricingMatrixView({
               </tr>
             </thead>
             <tbody>
-              {pageItems.map((p) => {
+              {matrixPg.pagedItems.map((p) => {
                 const cost = Number(p.purchasePrice) || 0
                 const base = Number(p.sellingPrice) || 0
                 return (
@@ -488,27 +496,14 @@ export function PricingMatrixView({
           </table>
         </div>
 
-        <div className="prd-footer-actions">
-          <button
-            type="button"
-            className="set-btn set-btn-ghost"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Prev
-          </button>
-          <span className="prd-muted" style={{ alignSelf: 'center', fontSize: '0.84rem' }}>
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            className="set-btn set-btn-ghost"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Next
-          </button>
-        </div>
+        <DataTablePagination
+          page={matrixPg.page}
+          totalPages={matrixPg.totalPages}
+          pageSize={matrixPg.pageSize}
+          total={matrixPg.total}
+          onPageChange={matrixPg.setPage}
+          onPageSizeChange={matrixPg.setPageSize}
+        />
       </div>
 
       {/* Bulk Fill Prices Modal */}
@@ -595,8 +590,6 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
   const [source, setSource] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
-  const [page, setPage] = useState(1)
-  const pageSize = 10
 
   const filtered = useMemo(() => {
     const q = productQuery.trim().toLowerCase()
@@ -614,8 +607,7 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
     })
   }, [rateHistory, products, productQuery, groupId, source])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
+  const histPg = usePagination(filtered, 50)
 
   return (
     <div className="prd-view">
@@ -691,14 +683,14 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
               </tr>
             </thead>
             <tbody>
-              {pageItems.length === 0 ? (
+              {histPg.pagedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="prd-muted">
                     No rate changes match your filters.
                   </td>
                 </tr>
               ) : (
-                pageItems.map((row) => {
+                histPg.pagedItems.map((row) => {
                   const prod = products.find((p) => p.id === row.productId)
                   const grp = priceGroups.find((g) => g.id === row.priceGroupId)
                   return (
@@ -722,27 +714,14 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
           </table>
         </div>
 
-        <div className="prd-footer-actions">
-          <button
-            type="button"
-            className="set-btn set-btn-ghost"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            &lt; Previous
-          </button>
-          <span className="prd-muted" style={{ alignSelf: 'center', fontSize: '0.84rem' }}>
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            className="set-btn set-btn-ghost"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Next &gt;
-          </button>
-        </div>
+        <DataTablePagination
+          page={histPg.page}
+          totalPages={histPg.totalPages}
+          pageSize={histPg.pageSize}
+          total={histPg.total}
+          onPageChange={histPg.setPage}
+          onPageSizeChange={histPg.setPageSize}
+        />
       </div>
 
       <TutorialModal

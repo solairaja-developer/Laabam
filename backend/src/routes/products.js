@@ -797,6 +797,13 @@ router.post('/', async (req, res) => {
   if (!invoiceName) return res.status(400).json({ message: 'Invoice Name is required.' })
   if (!unitId) return res.status(400).json({ message: 'Unit is required.' })
 
+  const dup = await scopedReq(req)
+    .input('name', sql.NVarChar(200), name)
+    .query(`SELECT id FROM dbo.Products WHERE LOWER(LTRIM(RTRIM(name))) = LOWER(@name) AND ${scopeWhere()}`)
+  if (dup.recordset.length > 0) {
+    return res.status(409).json({ message: 'Product name already exists. Please choose a unique name.' })
+  }
+
   const r = await bindProductInputs(scopedReq(req), req.body).query(
     `INSERT INTO dbo.Products (
        user_id, company_id, type, name, invoice_name, sku, barcode, category_id, brand_id, manufacturer_id, unit_id,
@@ -830,6 +837,14 @@ router.put('/:id', async (req, res) => {
   if (!name) return res.status(400).json({ message: `${req.body?.type || 'Product'} Name is required.` })
   if (!invoiceName) return res.status(400).json({ message: 'Invoice Name is required.' })
   if (!unitId) return res.status(400).json({ message: 'Unit is required.' })
+
+  const dup = await scopedReq(req)
+    .input('id', sql.Int, id)
+    .input('name', sql.NVarChar(200), name)
+    .query(`SELECT id FROM dbo.Products WHERE LOWER(LTRIM(RTRIM(name))) = LOWER(@name) AND id <> @id AND ${scopeWhere()}`)
+  if (dup.recordset.length > 0) {
+    return res.status(409).json({ message: 'Product name already exists. Please choose a unique name.' })
+  }
 
   const r = await bindProductInputs(scopedReq(req).input('id', sql.Int, id), req.body).query(
     `UPDATE dbo.Products SET
@@ -865,6 +880,15 @@ router.patch('/:id/reorder', async (req, res) => {
     )
   if (!r.recordset.length) return res.status(404).json({ message: 'Product not found.' })
   res.json({ product: mapProduct(r.recordset[0]) })
+})
+
+router.delete('/by-category/:categoryId', async (req, res) => {
+  const categoryId = toIntOrNull(req.params.categoryId)
+  if (!categoryId) return res.status(400).json({ message: 'Please choose a valid category.' })
+  await scopedReq(req)
+    .input('categoryId', sql.Int, categoryId)
+    .query(`DELETE FROM dbo.Products WHERE category_id = @categoryId AND ${scopeWhere()}`)
+  res.json({ ok: true })
 })
 
 router.delete('/:id', async (req, res) => {

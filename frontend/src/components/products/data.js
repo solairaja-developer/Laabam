@@ -33,18 +33,30 @@ export const VENDORS = [
 
 export const COMMISSION_RULES = [
   'No commission',
-  'Flat 2% on sales',
-  'Flat 5% on sales',
-  'Tiered Margin Commission',
+  'Percentage of the line',
+  'Fixed amount per line',
+]
+
+export const STOCK_IN_REASONS = [
+  'Purchase / Receipt',
+  'Opening Stock',
+  'Customer Return',
+  'Transfer In',
+  'Physical Count',
+  'Other',
+]
+
+export const STOCK_OUT_REASONS = [
+  'Consumption / Kitchen Use',
+  'Wastage / Spoilage',
+  'Damage',
+  'Transfer Out',
+  'Physical Count',
+  'Other',
 ]
 
 export const ADJUSTMENT_REASONS = [
-  'Opening Stock',
-  'Purchase Return',
-  'Damaged / Expired',
-  'Stocktake / Physical Count',
-  'Internal Consumption',
-  'Found / Surplus',
+  ...new Set([...STOCK_IN_REASONS, ...STOCK_OUT_REASONS]),
 ]
 
 export const WAREHOUSE_TYPES = ['Main Warehouse', 'Branch', 'Transit', 'Cold Storage']

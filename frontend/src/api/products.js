@@ -52,6 +52,7 @@ export const productsApi = {
   updateProduct: (id, payload) => apiRequest(`/products/${id}`, { method: 'PUT', body: payload }),
   updateReorder: (id, payload) => apiRequest(`/products/${id}/reorder`, { method: 'PATCH', body: payload }),
   deleteProduct: (id) => apiRequest(`/products/${id}`, { method: 'DELETE' }),
+  deleteByCategory: (categoryId) => apiRequest(`/products/by-category/${categoryId}`, { method: 'DELETE' }),
 
   createCategory: (payload) => apiRequest('/products/categories', { method: 'POST', body: payload }),
   updateCategory: (id, payload) => apiRequest(`/products/categories/${id}`, { method: 'PUT', body: payload }),

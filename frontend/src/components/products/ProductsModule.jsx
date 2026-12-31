@@ -335,6 +335,8 @@ export default function ProductsModule({
           onAddCategory={(item) => handleSaveCategory(item, null)}
           onAddBrand={(item) => handleSaveBrand(item, null)}
           onAddUnit={(item) => handleSaveUnit(item, null)}
+          onAddWarehouse={(item) => handleSaveWarehouse(item, null)}
+          onAddLocation={(item) => handleSaveLocation(item, null)}
           onSave={handleSaveProduct}
           onCancel={() => {
             setEditingProduct(null)
@@ -387,6 +389,7 @@ export default function ProductsModule({
       return (
         <WarehousesView
           warehouses={warehouses}
+          locations={locations}
           onSave={handleSaveWarehouse}
           onDelete={(id) =>
             runDelete(
@@ -570,7 +573,9 @@ export default function ProductsModule({
         <ProductsListView
           products={products}
           categories={categories}
+          brands={brands}
           units={units}
+          locations={locations}
           onNavigate={(nextView) => {
             setEditingProduct(null)
             onNavigate(nextView)
@@ -586,6 +591,12 @@ export default function ProductsModule({
               'Item deleted',
             )
           }
+          onDeleteByCategory={async (categoryId) => {
+            await productsApi.deleteByCategory(categoryId)
+            setProducts((prev) => prev.filter((p) => p.categoryId !== categoryId))
+            toast?.('Category products deleted')
+          }}
+          toast={toast}
         />
       )
   }

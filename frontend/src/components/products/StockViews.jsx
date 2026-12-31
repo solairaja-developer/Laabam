@@ -3,10 +3,13 @@ import {
   ADJUSTMENT_REASONS,
   INDIAN_STATES,
   LOCATION_TYPES,
+  STOCK_IN_REASONS,
+  STOCK_OUT_REASONS,
   TEMPERATURE_ZONES,
   WAREHOUSE_TYPES,
 } from './data.js'
 import {
+  DataTablePagination,
   FormField,
   Modal,
   PageHeader,
@@ -16,9 +19,11 @@ import {
   TextInput,
   TutorialModal,
   useAsyncSubmit,
+  usePagination,
 } from './ui.jsx'
 import {
   Checkbox,
+  DateInput,
   IconButton,
   PencilIcon,
   SearchInput,
@@ -27,7 +32,7 @@ import {
   TextArea,
   TrashIcon,
 } from '../settings/ui.jsx'
-import { PlusIcon, XIcon } from '../icons.jsx'
+import { PlusIcon, SearchIcon, XIcon } from '../icons.jsx'
 
 function stockStatusFor(p) {
   const cur = Number(p.currentStock) || 0
@@ -46,20 +51,21 @@ function stockStatusFor(p) {
 
 export function CreateStockAdjustmentView({ products, units, onSave, onCancel }) {
   const [adjustmentType, setAdjustmentType] = useState('Stock In')
-  const [reason, setReason] = useState('Opening Stock')
-  const [date, setDate] = useState('10-12-2026')
+  const [reason, setReason] = useState('')
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [notes, setNotes] = useState('')
   const [rows, setRows] = useState([{ productId: '', quantity: '' }])
   const { submitting, run } = useAsyncSubmit()
 
   const physicalProducts = products.filter((p) => p.type === 'Product')
   const validRows = rows.filter((r) => r.productId && Number(r.quantity) > 0)
+  const reasonOptions = adjustmentType === 'Stock In' ? STOCK_IN_REASONS : STOCK_OUT_REASONS
 
   return (
     <div className="prd-view">
       <PageHeader
         title="Create Stock Adjustment"
-        subtitle="Record stock increases or decreases across products."
+        subtitle="Adjust stock levels for multiple products at once"
         backLabel="← BACK"
         onBack={onCancel}
       />
@@ -67,17 +73,27 @@ export function CreateStockAdjustmentView({ products, units, onSave, onCancel })
       <div className="prd-card">
         <div className="prd-grid-3">
           <FormField label="Adjustment Type" required>
-            <div className="prd-segmented">
-              {['Stock In', 'Stock Out'].map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={adjustmentType === t ? 'is-active' : ''}
-                  onClick={() => setAdjustmentType(t)}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="prd-adj-type-row">
+              <button
+                type="button"
+                className={`prd-adj-btn ${adjustmentType === 'Stock In' ? 'is-in' : ''}`}
+                onClick={() => {
+                  setAdjustmentType('Stock In')
+                  setReason('')
+                }}
+              >
+                ↑ Stock In
+              </button>
+              <button
+                type="button"
+                className={`prd-adj-btn ${adjustmentType === 'Stock Out' ? 'is-out' : ''}`}
+                onClick={() => {
+                  setAdjustmentType('Stock Out')
+                  setReason('')
+                }}
+              >
+                ↓ Stock Out
+              </button>
             </div>
           </FormField>
 
@@ -85,12 +101,13 @@ export function CreateStockAdjustmentView({ products, units, onSave, onCancel })
             <SelectInput
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              options={ADJUSTMENT_REASONS}
+              placeholder="Select reason"
+              options={reasonOptions}
             />
           </FormField>
 
-          <FormField label="Date (DD-MM-YYYY)" required>
-            <TextInput value={date} onChange={(e) => setDate(e.target.value)} placeholder="10-12-2026" />
+          <FormField label="Date" required>
+            <DateInput value={date} onChange={(e) => setDate(e.target.value)} />
           </FormField>
         </div>
 
@@ -190,6 +207,8 @@ export function CreateStockAdjustmentView({ products, units, onSave, onCancel })
             disabled={submitting}
             onClick={() =>
               run(async () => {
+                if (!reason) throw new Error('Please select a Reason.')
+                if (!date) throw new Error('Please select a Date.')
                 if (validRows.length === 0) {
                   throw new Error('Add at least one product with quantity > 0.')
                 }
@@ -287,6 +306,8 @@ export function StockOverviewView({ products, brands, units, onNavigate, toast }
       )
     })
   }, [physical, search, productFilter, quickFilter])
+
+  const stockPg = usePagination(filtered, 50)
 
   return (
     <div className="prd-view">
@@ -390,7 +411,7 @@ export function StockOverviewView({ products, brands, units, onNavigate, toast }
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => {
+              {stockPg.pagedItems.map((p) => {
                 const brand = brands.find((b) => b.id === p.brandId)
                 const unit = units.find((u) => u.id === p.unitId)
                 const st = stockStatusFor(p)
@@ -429,6 +450,14 @@ export function StockOverviewView({ products, brands, units, onNavigate, toast }
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={stockPg.page}
+          totalPages={stockPg.totalPages}
+          pageSize={stockPg.pageSize}
+          total={stockPg.total}
+          onPageChange={stockPg.setPage}
+          onPageSizeChange={stockPg.setPageSize}
+        />
       </div>
 
       <TutorialModal
@@ -468,6 +497,8 @@ export function StockAdjustmentsListView({ adjustments, products, onNavigate, on
       )
     })
   }, [adjustments, products, search, movementFilter, reasonFilter])
+
+  const adjPg = usePagination(filtered, 50)
 
   const counts = useMemo(
     () => ({
@@ -553,7 +584,7 @@ export function StockAdjustmentsListView({ adjustments, products, onNavigate, on
               </tr>
             </thead>
             <tbody>
-              {filtered.map((a) => {
+              {adjPg.pagedItems.map((a) => {
                 const prod = products.find((p) => p.id === a.productId)
                 return (
                   <tr key={a.id}>
@@ -591,6 +622,14 @@ export function StockAdjustmentsListView({ adjustments, products, onNavigate, on
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={adjPg.page}
+          totalPages={adjPg.totalPages}
+          pageSize={adjPg.pageSize}
+          total={adjPg.total}
+          onPageChange={adjPg.setPage}
+          onPageSizeChange={adjPg.setPageSize}
+        />
       </div>
 
       <TutorialModal
@@ -610,8 +649,11 @@ export function StockAdjustmentsListView({ adjustments, products, onNavigate, on
    4. Warehouses Listing & Add New Warehouse Modal
    ============================================================ */
 
-export function WarehousesView({ warehouses, onSave, onDelete }) {
+export function WarehousesView({ warehouses, locations = [], onSave, onDelete }) {
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [addressQuery, setAddressQuery] = useState('')
@@ -664,71 +706,160 @@ export function WarehousesView({ warehouses, onSave, onDelete }) {
     setModalOpen(true)
   }
 
-  const filtered = warehouses.filter(
-    (w) =>
-      w.name.toLowerCase().includes(search.trim().toLowerCase()) ||
-      (w.code || '').toLowerCase().includes(search.trim().toLowerCase()),
-  )
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return warehouses.filter((w) => {
+      if (typeFilter && w.type !== typeFilter) return false
+      if (statusFilter === 'active' && !w.active) return false
+      if (statusFilter === 'inactive' && w.active) return false
+      if (!q) return true
+      return (
+        w.name.toLowerCase().includes(q) ||
+        (w.code || '').toLowerCase().includes(q) ||
+        (w.city || '').toLowerCase().includes(q)
+      )
+    })
+  }, [warehouses, search, typeFilter, statusFilter])
+
+  const whPg = usePagination(filtered, 50)
+  const activeCount = warehouses.filter((w) => w.active).length
+  const inactiveCount = warehouses.length - activeCount
 
   return (
     <div className="prd-view">
       <PageHeader
         title="Warehouses"
-        subtitle="Manage storage facilities, branches, and capacity."
+        subtitle="Manage your warehouse locations and storage facilities"
         actions={
-          <button type="button" className="set-btn set-btn-primary" onClick={openCreate}>
-            <PlusIcon size={15} /> + Add New Warehouse
-          </button>
+          <>
+            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
+              Watch Tutorial
+            </button>
+            <button type="button" className="set-btn set-btn-primary" onClick={openCreate}>
+              <PlusIcon size={15} /> Add Warehouse
+            </button>
+          </>
         }
       />
 
+      <StatGrid cols={3}>
+        <StatCard label="TOTAL" value={warehouses.length} />
+        <StatCard label="ACTIVE" value={activeCount} tone="green" />
+        <StatCard label="INACTIVE" value={inactiveCount} />
+      </StatGrid>
+
       <div className="prd-card">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search warehouses..." />
+        <div className="prd-toolbar">
+          <div className="prd-inline-row prd-toolbar-grow">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Search warehouses..."
+              className="prd-toolbar-grow"
+            />
+            <button type="button" className="set-btn set-btn-primary" aria-label="Search">
+              <SearchIcon size={15} />
+            </button>
+          </div>
+          <SelectInput
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            placeholder="All Types"
+            options={WAREHOUSE_TYPES}
+            style={{ width: 170 }}
+          />
+          <SelectInput
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            placeholder="All Status"
+            options={[
+              { value: 'active', label: 'Active' },
+              { value: 'inactive', label: 'Inactive' },
+            ]}
+            style={{ width: 140 }}
+          />
+        </div>
+
         <div className="prd-table-wrap">
           <table className="prd-table">
             <thead>
               <tr>
-                <th>Code</th>
-                <th>Warehouse Name</th>
-                <th>Type</th>
-                <th>Location</th>
-                <th>Capacity (sq.ft)</th>
-                <th>Manager</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>WAREHOUSE</th>
+                <th>TYPE</th>
+                <th>MANAGER</th>
+                <th>LOCATION</th>
+                <th>LOCATIONS</th>
+                <th>CAPACITY</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((w) => (
-                <tr key={w.id}>
-                  <td>{w.code}</td>
-                  <td>
-                    <strong>{w.name}</strong>{' '}
-                    {w.isPrimary && <StatusPill active trueLabel="Primary" tone="cyan" />}
-                  </td>
-                  <td>{w.type}</td>
-                  <td>{[w.city, w.state].filter(Boolean).join(', ') || '-'}</td>
-                  <td>{w.capacitySqft || '-'}</td>
-                  <td>{w.managerName || '-'}</td>
-                  <td>
-                    <StatusPill active={w.active} />
-                  </td>
-                  <td>
-                    <div className="prd-row-actions">
-                      <IconButton label="Edit" onClick={() => openEdit(w)}>
-                        <PencilIcon size={15} />
-                      </IconButton>
-                      <IconButton label="Delete" tone="danger" onClick={() => onDelete(w.id)}>
-                        <TrashIcon size={15} />
-                      </IconButton>
-                    </div>
+              {whPg.pagedItems.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="prd-muted">
+                    No warehouses found.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                whPg.pagedItems.map((w) => {
+                  const locCount = locations.filter((l) => l.warehouseId === w.id).length
+                  return (
+                    <tr key={w.id}>
+                      <td>
+                        <strong>{w.name}</strong>{' '}
+                        {w.isPrimary && <StatusPill active trueLabel="Primary" tone="cyan" />}
+                        <div className="prd-muted" style={{ fontSize: '0.75rem' }}>
+                          {w.code || '-'}
+                        </div>
+                      </td>
+                      <td>
+                        <StatusPill active trueLabel={w.type} tone="blue" />
+                      </td>
+                      <td>{w.managerName || '-'}</td>
+                      <td>{[w.city, w.state].filter(Boolean).join(', ') || '-'}</td>
+                      <td>{locCount}</td>
+                      <td>{w.capacitySqft ? `${w.capacitySqft} sq.ft` : '-'}</td>
+                      <td>
+                        <StatusPill active={w.active} />
+                      </td>
+                      <td>
+                        <div className="prd-row-actions">
+                          <IconButton label="Edit" onClick={() => openEdit(w)}>
+                            <PencilIcon size={15} />
+                          </IconButton>
+                          <IconButton label="Delete" tone="danger" onClick={() => onDelete(w.id)}>
+                            <TrashIcon size={15} />
+                          </IconButton>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>
+
+        <DataTablePagination
+          page={whPg.page}
+          totalPages={whPg.totalPages}
+          pageSize={whPg.pageSize}
+          total={whPg.total}
+          onPageChange={whPg.setPage}
+          onPageSizeChange={whPg.setPageSize}
+        />
       </div>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Warehouses Guide"
+        steps={[
+          'Click + Add Warehouse to create a new storage facility or branch.',
+          'Designate one warehouse as Primary for default inventory placement.',
+        ]}
+      />
 
       <Modal
         open={modalOpen}
@@ -923,6 +1054,7 @@ export function StockByBranchView({ products, warehouses, categories, toast }) {
     const q = search.trim().toLowerCase()
     return p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q)
   })
+  const branchPg = usePagination(filtered, 50)
 
   return (
     <div className="prd-view">
@@ -1019,7 +1151,7 @@ export function StockByBranchView({ products, warehouses, categories, toast }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => {
+              {branchPg.pagedItems.map((p) => {
                 const wh = warehouses.find((w) => w.id === p.warehouseId)
                 const cur = Number(p.currentStock) || 0
                 const min = Number(p.minStock) || 0
@@ -1051,6 +1183,14 @@ export function StockByBranchView({ products, warehouses, categories, toast }) {
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={branchPg.page}
+          totalPages={branchPg.totalPages}
+          pageSize={branchPg.pageSize}
+          total={branchPg.total}
+          onPageChange={branchPg.setPage}
+          onPageSizeChange={branchPg.setPageSize}
+        />
       </div>
 
       <TutorialModal
@@ -1120,6 +1260,7 @@ export function StockLocationsView({ locations, warehouses, onSave, onDelete }) 
       l.name.toLowerCase().includes(search.trim().toLowerCase()) ||
       (l.code || '').toLowerCase().includes(search.trim().toLowerCase()),
   )
+  const locPg = usePagination(filtered, 50)
 
   return (
     <div className="prd-view">
@@ -1151,7 +1292,7 @@ export function StockLocationsView({ locations, warehouses, onSave, onDelete }) 
               </tr>
             </thead>
             <tbody>
-              {filtered.map((l) => {
+              {locPg.pagedItems.map((l) => {
                 const wh = warehouses.find((w) => w.id === l.warehouseId)
                 return (
                   <tr key={l.id}>
@@ -1183,6 +1324,14 @@ export function StockLocationsView({ locations, warehouses, onSave, onDelete }) 
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={locPg.page}
+          totalPages={locPg.totalPages}
+          pageSize={locPg.pageSize}
+          total={locPg.total}
+          onPageChange={locPg.setPage}
+          onPageSizeChange={locPg.setPageSize}
+        />
       </div>
 
       <Modal
@@ -1328,6 +1477,7 @@ export function InventoryValuationView({ products, categories }) {
     if (!q) return true
     return p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q)
   })
+  const valPg = usePagination(filtered, 50)
 
   const totalValue = filtered.reduce(
     (sum, p) => sum + (Number(p.currentStock) || 0) * (Number(p.purchasePrice) || 0),
@@ -1421,7 +1571,7 @@ export function InventoryValuationView({ products, categories }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => {
+              {valPg.pagedItems.map((p) => {
                 const qty = Number(p.currentStock) || 0
                 const avg = Number(p.purchasePrice) || 0
                 const needs = qty <= (Number(p.minStock) || 0)
@@ -1443,6 +1593,14 @@ export function InventoryValuationView({ products, categories }) {
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={valPg.page}
+          totalPages={valPg.totalPages}
+          pageSize={valPg.pageSize}
+          total={valPg.total}
+          onPageChange={valPg.setPage}
+          onPageSizeChange={valPg.setPageSize}
+        />
       </div>
 
       <TutorialModal
@@ -1479,6 +1637,7 @@ export function ReorderAlertsView({ products, units, onUpdateReorder, toast }) {
     const q = search.trim().toLowerCase()
     return p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q)
   })
+  const alertPg = usePagination(alerts, 50)
 
   return (
     <div className="prd-view">
@@ -1509,14 +1668,14 @@ export function ReorderAlertsView({ products, units, onUpdateReorder, toast }) {
               </tr>
             </thead>
             <tbody>
-              {alerts.length === 0 ? (
+              {alertPg.pagedItems.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="prd-muted">
                     No products below reorder level.
                   </td>
                 </tr>
               ) : (
-                alerts.map((p) => {
+                alertPg.pagedItems.map((p) => {
                   const unit = units.find((u) => u.id === p.unitId)
                   const cur = Number(p.currentStock) || 0
                   const min = Number(p.minStock) || 0
@@ -1556,6 +1715,14 @@ export function ReorderAlertsView({ products, units, onUpdateReorder, toast }) {
             </tbody>
           </table>
         </div>
+        <DataTablePagination
+          page={alertPg.page}
+          totalPages={alertPg.totalPages}
+          pageSize={alertPg.pageSize}
+          total={alertPg.total}
+          onPageChange={alertPg.setPage}
+          onPageSizeChange={alertPg.setPageSize}
+        />
       </div>
 
       <Modal

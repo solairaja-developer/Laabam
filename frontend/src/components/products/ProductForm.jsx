@@ -17,7 +17,7 @@ import {
   TabBar,
   TextInput,
 } from './ui.jsx'
-import { Checkbox, IconButton, SearchInput, TextArea, Toggle, TrashIcon } from '../settings/ui.jsx'
+import { Checkbox, IconButton, InputGroup, SearchInput, TextArea, Toggle, TrashIcon } from '../settings/ui.jsx'
 import { PlusIcon, XIcon } from '../icons.jsx'
 
 function emptyDraft(initialType = 'Product', initialItem = null) {
@@ -90,6 +90,8 @@ export default function ProductForm({
   onAddCategory,
   onAddBrand,
   onAddUnit,
+  onAddWarehouse,
+  onAddLocation,
   onSave,
   onCancel,
   toast,
@@ -108,6 +110,10 @@ export default function ProductForm({
   const [brandForm, setBrandForm] = useState({ name: '', description: '' })
   const [unitModalOpen, setUnitModalOpen] = useState(false)
   const [unitForm, setUnitForm] = useState({ name: '', shortName: '' })
+  const [whModalOpen, setWhModalOpen] = useState(false)
+  const [whForm, setWhForm] = useState({ name: '', code: '', notes: '' })
+  const [locModalOpen, setLocModalOpen] = useState(false)
+  const [locForm, setLocForm] = useState({ name: '', code: '', warehouseId: '', description: '' })
 
   // Add component modal (Bundle)
   const [compModalOpen, setCompModalOpen] = useState(false)
@@ -187,12 +193,20 @@ export default function ProductForm({
 
   const selectedUnit = units.find((u) => u.id === draft.unitId)
   const unitLabel = selectedUnit ? selectedUnit.shortName : 'unit'
+  const unitFullName = selectedUnit ? selectedUnit.name : 'Unit'
 
   const marginPct = useMemo(() => {
     const sell = Number(draft.sellingPrice) || 0
     const buy = Number(draft.purchasePrice) || 0
     if (sell <= 0) return '0.00'
     return (((sell - buy) / sell) * 100).toFixed(2)
+  }, [draft.sellingPrice, draft.purchasePrice])
+
+  const markupPct = useMemo(() => {
+    const sell = Number(draft.sellingPrice) || 0
+    const buy = Number(draft.purchasePrice) || 0
+    if (buy <= 0) return '0.00'
+    return (((sell - buy) / buy) * 100).toFixed(2)
   }, [draft.sellingPrice, draft.purchasePrice])
 
   // Bundle pricing calculations
@@ -254,12 +268,24 @@ export default function ProductForm({
     if (currentTabIndex > 0) setActiveTab(tabs[currentTabIndex - 1].id)
   }
 
+  const isDuplicateName = useMemo(() => {
+    const trimmed = draft.name.trim().toLowerCase()
+    if (!trimmed) return false
+    return products.some(
+      (p) => p.id !== editingItem?.id && (p.name || '').trim().toLowerCase() === trimmed,
+    )
+  }, [draft.name, products, editingItem])
+
   const handleSubmit = async () => {
     setSubmitting(true)
     try {
       if (!draft.name.trim()) {
         setActiveTab('basic')
         throw new Error(`Please enter ${draft.type} Name.`)
+      }
+      if (isDuplicateName) {
+        setActiveTab('basic')
+        throw new Error('Product name already exists. Please choose a unique name.')
       }
       if (!draft.invoiceName.trim()) {
         setActiveTab('basic')
@@ -330,6 +356,11 @@ export default function ProductForm({
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder={`Enter ${draft.type.toLowerCase()} name`}
                 />
+                {draft.name.trim() && (
+                  <span className={isDuplicateName ? 'prd-name-err' : 'prd-name-ok'}>
+                    {isDuplicateName ? '✕ Already exists' : '✓ Available'}
+                  </span>
+                )}
               </FormField>
 
               <FormField label="Invoice Name" required hint="Auto-fills from name; edit for invoice label.">
@@ -517,24 +548,55 @@ export default function ProductForm({
 
             <div className="prd-grid-3">
               <FormField label={isBundle ? 'Purchase Price (₹)' : 'Purchase Price'}>
-                <TextInput
-                  type="number"
-                  value={draft.purchasePrice}
-                  onChange={(e) => setField('purchasePrice', e.target.value)}
-                  placeholder="0"
-                />
+                <InputGroup prefix="₹" suffix={unitLabel}>
+                  <TextInput
+                    type="number"
+                    value={draft.purchasePrice}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      const buy = Number(val) || 0
+                      const qty = Number(draft.openingStock) || 0
+                      setDraft((prev) => ({
+                        ...prev,
+                        purchasePrice: val,
+                        openingStockValue: Number((qty * buy).toFixed(2)),
+                      }))
+                    }}
+                    placeholder="0"
+                  />
+                </InputGroup>
               </FormField>
 
-              <FormField
-                label={isBundle ? 'Selling Price (₹)' : 'Selling Price'}
-                hint={`Live Margin: ${marginPct}%`}
-              >
-                <TextInput
-                  type="number"
-                  value={draft.sellingPrice}
-                  onChange={(e) => setField('sellingPrice', e.target.value)}
-                  placeholder="0"
-                />
+              <FormField label={isBundle ? 'Selling Price (₹)' : 'Selling Price'}>
+                <InputGroup prefix="₹" suffix={unitLabel}>
+                  <TextInput
+                    type="number"
+                    value={draft.sellingPrice}
+                    onChange={(e) => setField('sellingPrice', e.target.value)}
+                    placeholder="0"
+                  />
+                </InputGroup>
+                <div className="prd-margin-row">
+                  <span className="prd-muted">Margin %</span>
+                  <div className="prd-margin-box">
+                    <TextInput
+                      type="number"
+                      value={marginPct}
+                      onChange={(e) => {
+                        const m = Number(e.target.value)
+                        const buy = Number(draft.purchasePrice) || 0
+                        if (Number.isFinite(m) && m < 100 && buy > 0) {
+                          const newSell = buy / (1 - m / 100)
+                          setField('sellingPrice', Number(newSell.toFixed(2)))
+                        }
+                      }}
+                    />
+                    <span className="prd-margin-pct">%</span>
+                  </div>
+                  <span className="prd-muted">
+                    on sale price · Markup {markupPct}% on cost
+                  </span>
+                </div>
               </FormField>
 
               <FormField label="Discount">
@@ -785,7 +847,7 @@ export default function ProductForm({
                 </div>
               </FormField>
 
-              <FormField label="Sales Commission Type">
+              <FormField label="Sales Commission — Type">
                 <SelectInput
                   value={draft.commissionType}
                   onChange={(e) => setField('commissionType', e.target.value)}
@@ -834,6 +896,11 @@ export default function ProductForm({
                     onChange={(val) => setField('warehouseId', val)}
                     options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
                     placeholder="Type to search warehouse..."
+                    onAddNew={() => {
+                      setWhForm({ name: '', code: '', notes: '' })
+                      setWhModalOpen(true)
+                    }}
+                    addNewLabel="+ Add New Warehouse"
                   />
                 </FormField>
 
@@ -845,59 +912,79 @@ export default function ProductForm({
                       .filter((l) => !draft.warehouseId || l.warehouseId === draft.warehouseId)
                       .map((l) => ({ value: l.id, label: `${l.name} (${l.code})` }))}
                     placeholder="Type to search rack or bin..."
-                  />
-                </FormField>
-
-                <FormField label={`Opening Stock (${unitLabel})`}>
-                  <TextInput
-                    type="number"
-                    value={draft.openingStock}
-                    onChange={(e) => {
-                      const qty = Number(e.target.value) || 0
-                      setDraft((prev) => ({
-                        ...prev,
-                        openingStock: e.target.value,
-                        openingStockValue: Number((qty * (Number(prev.purchasePrice) || 0)).toFixed(2)),
-                      }))
+                    onAddNew={() => {
+                      setLocForm({
+                        name: '',
+                        code: '',
+                        warehouseId: draft.warehouseId || warehouses[0]?.id || '',
+                        description: '',
+                      })
+                      setLocModalOpen(true)
                     }}
-                    placeholder="0"
+                    addNewLabel="+ Add New Location"
                   />
                 </FormField>
 
-                <FormField label="Opening Stock Value (₹)">
-                  <TextInput
-                    type="number"
-                    value={draft.openingStockValue}
-                    onChange={(e) => setField('openingStockValue', e.target.value)}
-                    placeholder="0.00"
-                  />
+                <FormField label={`Opening Stock (${unitFullName})`}>
+                  <InputGroup suffix={unitLabel}>
+                    <TextInput
+                      type="number"
+                      value={draft.openingStock}
+                      onChange={(e) => {
+                        const qty = Number(e.target.value) || 0
+                        setDraft((prev) => ({
+                          ...prev,
+                          openingStock: e.target.value,
+                          openingStockValue: Number((qty * (Number(prev.purchasePrice) || 0)).toFixed(2)),
+                        }))
+                      }}
+                      placeholder="0"
+                    />
+                  </InputGroup>
                 </FormField>
 
-                <FormField label="Minimum Stock">
-                  <TextInput
-                    type="number"
-                    value={draft.minStock}
-                    onChange={(e) => setField('minStock', e.target.value)}
-                    placeholder="0"
-                  />
+                <FormField label="Opening Stock Value" hint="Total value of opening stock inventory">
+                  <InputGroup prefix="₹">
+                    <TextInput
+                      type="number"
+                      value={draft.openingStockValue}
+                      onChange={(e) => setField('openingStockValue', e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </InputGroup>
                 </FormField>
 
-                <FormField label="Maximum Stock">
-                  <TextInput
-                    type="number"
-                    value={draft.maxStock}
-                    onChange={(e) => setField('maxStock', e.target.value)}
-                    placeholder="0"
-                  />
+                <FormField label={`Minimum Stock (${unitFullName})`}>
+                  <InputGroup suffix={unitLabel}>
+                    <TextInput
+                      type="number"
+                      value={draft.minStock}
+                      onChange={(e) => setField('minStock', e.target.value)}
+                      placeholder="0"
+                    />
+                  </InputGroup>
                 </FormField>
 
-                <FormField label="Low Stock Alert at">
-                  <TextInput
-                    type="number"
-                    value={draft.lowStockAlert}
-                    onChange={(e) => setField('lowStockAlert', e.target.value)}
-                    placeholder="0"
-                  />
+                <FormField label={`Maximum Stock (${unitFullName})`}>
+                  <InputGroup suffix={unitLabel}>
+                    <TextInput
+                      type="number"
+                      value={draft.maxStock}
+                      onChange={(e) => setField('maxStock', e.target.value)}
+                      placeholder="0"
+                    />
+                  </InputGroup>
+                </FormField>
+
+                <FormField label={`Low Stock Alert at (${unitFullName})`}>
+                  <InputGroup suffix={unitLabel}>
+                    <TextInput
+                      type="number"
+                      value={draft.lowStockAlert}
+                      onChange={(e) => setField('lowStockAlert', e.target.value)}
+                      placeholder="0"
+                    />
+                  </InputGroup>
                 </FormField>
               </div>
             )}
@@ -1291,6 +1378,146 @@ export default function ProductForm({
               value={unitForm.shortName}
               onChange={(e) => setUnitForm((p) => ({ ...p, shortName: e.target.value }))}
               placeholder="e.g. doz, kg"
+            />
+          </FormField>
+        </div>
+      </Modal>
+
+      {/* Add New Warehouse Modal (SS3) */}
+      <Modal
+        open={whModalOpen}
+        onClose={() => setWhModalOpen(false)}
+        title="Add New Warehouse"
+        footer={
+          <>
+            <button type="button" className="set-btn set-btn-ghost" onClick={() => setWhModalOpen(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="set-btn set-btn-primary"
+              disabled={quickSubmitting}
+              onClick={async () => {
+                setQuickSubmitting(true)
+                try {
+                  if (!whForm.name.trim()) throw new Error('Warehouse Name is required.')
+                  const created = await onAddWarehouse({
+                    name: whForm.name.trim(),
+                    code: whForm.code.trim() || `WH-${String(warehouses.length + 1).padStart(3, '0')}`,
+                    type: 'Main Warehouse',
+                    notes: whForm.notes.trim(),
+                    active: true,
+                    isPrimary: warehouses.length === 0,
+                  })
+                  setField('warehouseId', created.id)
+                  setWhModalOpen(false)
+                } catch (err) {
+                  window.alert(err?.message || 'Failed to create warehouse.')
+                } finally {
+                  setQuickSubmitting(false)
+                }
+              }}
+            >
+              {quickSubmitting ? 'Creating...' : 'Create Warehouse'}
+            </button>
+          </>
+        }
+      >
+        <div className="prd-view">
+          <FormField label="Warehouse Name" required>
+            <TextInput
+              value={whForm.name}
+              onChange={(e) => setWhForm((p) => ({ ...p, name: e.target.value }))}
+              placeholder="Enter warehouse name"
+            />
+          </FormField>
+          <FormField label="Warehouse Code">
+            <TextInput
+              value={whForm.code}
+              onChange={(e) => setWhForm((p) => ({ ...p, code: e.target.value }))}
+              placeholder="WH-001"
+            />
+          </FormField>
+          <FormField label="Description">
+            <TextArea
+              value={whForm.notes}
+              onChange={(e) => setWhForm((p) => ({ ...p, notes: e.target.value }))}
+              placeholder="Optional description"
+            />
+          </FormField>
+        </div>
+      </Modal>
+
+      {/* Add New Location Modal (SS4) */}
+      <Modal
+        open={locModalOpen}
+        onClose={() => setLocModalOpen(false)}
+        title="Add New Location"
+        footer={
+          <>
+            <button type="button" className="set-btn set-btn-ghost" onClick={() => setLocModalOpen(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="set-btn set-btn-primary"
+              disabled={quickSubmitting}
+              onClick={async () => {
+                setQuickSubmitting(true)
+                try {
+                  if (!locForm.name.trim()) throw new Error('Location Name is required.')
+                  if (!locForm.warehouseId) throw new Error('Warehouse is required.')
+                  const created = await onAddLocation({
+                    warehouseId: locForm.warehouseId,
+                    name: locForm.name.trim(),
+                    code: locForm.code.trim() || `LOC-${String(locations.length + 1).padStart(3, '0')}`,
+                    type: 'Rack',
+                    temperatureZone: 'Ambient (Normal)',
+                    description: locForm.description.trim(),
+                    active: true,
+                  })
+                  setField('locationId', created.id)
+                  setLocModalOpen(false)
+                } catch (err) {
+                  window.alert(err?.message || 'Failed to create location.')
+                } finally {
+                  setQuickSubmitting(false)
+                }
+              }}
+            >
+              {quickSubmitting ? 'Creating...' : 'Create Location'}
+            </button>
+          </>
+        }
+      >
+        <div className="prd-view">
+          <FormField label="Location Name" required>
+            <TextInput
+              value={locForm.name}
+              onChange={(e) => setLocForm((p) => ({ ...p, name: e.target.value }))}
+              placeholder="e.g. Rack A1"
+            />
+          </FormField>
+          <FormField label="Location Code">
+            <TextInput
+              value={locForm.code}
+              onChange={(e) => setLocForm((p) => ({ ...p, code: e.target.value }))}
+              placeholder="LOC-001"
+            />
+          </FormField>
+          <FormField label="Warehouse" required>
+            <SelectInput
+              value={locForm.warehouseId}
+              onChange={(e) => setLocForm((p) => ({ ...p, warehouseId: e.target.value }))}
+              placeholder="Select warehouse"
+              options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+            />
+          </FormField>
+          <FormField label="Description">
+            <TextArea
+              value={locForm.description}
+              onChange={(e) => setLocForm((p) => ({ ...p, description: e.target.value }))}
+              placeholder="Optional description"
             />
           </FormField>
         </div>

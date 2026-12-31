@@ -412,13 +412,11 @@ const NAV_MENUS = {
         items: [
           {
             id: 'products',
-            label: 'Products & Services',
+            label: 'Products',
             icon: BoxIcon,
             view: 'products',
             favorite: true,
           },
-          { id: 'add-product', label: 'Add Product / Service', icon: PlusIcon, view: 'add-product' },
-          { id: 'add-bundle', label: 'Add Bundle', icon: PlusIcon, view: 'add-bundle' },
         ],
       },
       {
@@ -426,7 +424,6 @@ const NAV_MENUS = {
         items: [
           { id: 'stock-overview', label: 'Stock Overview', icon: BarChartIcon, view: 'stock-overview' },
           { id: 'stock-adjustments', label: 'Stock Adjustments', icon: RefreshIcon, view: 'stock-adjustments' },
-          { id: 'create-stock-adjustment', label: 'Create Stock Adjustment', icon: PlusIcon, view: 'create-stock-adjustment' },
           { id: 'warehouses', label: 'Warehouses', icon: BuildingIcon, view: 'warehouses' },
           { id: 'stock-by-branch', label: 'Stock by Branch', icon: GridIcon, view: 'stock-by-branch' },
           { id: 'stock-locations', label: 'Stock Locations', icon: GridIcon, view: 'stock-locations' },
