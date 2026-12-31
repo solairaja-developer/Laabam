@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import SettingsProvider from './SettingsProvider.jsx'
 import { SETTINGS_ITEMS, SETTINGS_NAV_GROUPS } from './nav.js'
 import CompanyProfile from './CompanyProfile.jsx'
@@ -77,14 +77,11 @@ const SECTION_VIEWS = {
    ============================================================ */
 
 function SettingsShell({ target, section, onSectionChange }) {
-  const [focus, setFocus] = useState(
-    target?.section && target?.tab ? { tab: target.tab, nonce: target.nonce || Date.now() } : null,
-  )
+  const focus = target?.section && target?.tab ? { tab: target.tab, nonce: target.nonce || 0 } : null
 
   const goTo = (id) => {
     if (!id) return
     onSectionChange?.(id)
-    setFocus(null)
     window.scrollTo({ top: 0 })
   }
 
@@ -92,7 +89,6 @@ function SettingsShell({ target, section, onSectionChange }) {
   useEffect(() => {
     if (!target?.section) return
     onSectionChange?.(target.section)
-    setFocus(target.tab ? { tab: target.tab, nonce: target.nonce || Date.now() } : null)
     window.scrollTo({ top: 0 })
   }, [target, onSectionChange])
 
@@ -102,7 +98,6 @@ function SettingsShell({ target, section, onSectionChange }) {
       const id = event.detail
       if (!id || !SETTINGS_ITEMS.some((item) => item.id === id)) return
       onSectionChange?.(id)
-      setFocus(null)
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('lb-goto-section', handler)

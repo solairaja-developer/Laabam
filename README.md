@@ -285,29 +285,37 @@ Company Profile page from the existing company record. Sections are grouped exac
   - **I. Terminology** — Watch Tutorial link (opens a short tutorial modal) + Save Terminology
     (async, with sync-failure toast), 7 industry presets with Reset to defaults, and 7 entity
     terminology singular/plural pairs.
-  - **J. Service Locations** — Basic Information (Name, Code, Type, Phone with country code,
-    Email), Address (search autocomplete, Detect location, read-only Country, State, City, Area,
-    PIN Code, Street Address), Settings (Sort Order, Active checkbox, Notes) and Create Location
-    / Cancel actions; saved locations list appears once a location is created.
+  - **J. Service Locations** — list-first page with **Watch Tutorial**, **Show Filters**
+    (search, Type, Status) and **+ Add Location**; empty state `No locations yet` /
+    `Add test centers, pickup points, or office locations.` / **+ Add First Location**; saved
+    locations table with Edit and Delete. Adding or editing opens a sub-view (`← Back`) with
+    Basic Information (Name, Code, Type, Phone with country code, Email), Address (search
+    autocomplete, Detect location, read-only Country, State, City, Area, PIN Code, Street Address)
+    and Settings (Sort Order, Active checkbox, Notes) with Create Location / Save Changes /
+    Cancel.
   - **K. Change History** — Blocked Attempts and Export CSV, filters (Search, Record type,
     Action, User, Field changed, From, To, Include re-imports that changed nothing, Apply) and
     audit table whose Record ID is a link that opens the audit log modal.
   - **L. AI Drafts** — how AI changes are confirmed, empty state for pending drafts.
 - **II. Customization**
   - **A. Tags** — tag cards, search, Create/Edit Tag modal with colour picker.
-  - **B. Custom Tags** — 8 entity tabs (Products, Customers, Employees, Vendors, Company,
-    Bookings, Contacts, Leads) with seeded fields `Warranty Period` (`warranty_period`) under
-    Products and `Employee Code` (`employee_code`) under Employees; add/edit/delete/reorder.
-  - **C. Employee Settings** — onboarding, SMS gateway, salary currency, PI/PL policies and the
-    profile requirements matrix.
-  - **D. Tax Settings** — GST 0% / 5% / 12% / 18% / 28% slabs with add/edit modal.
-  - **E. Payment Modes** — 5 seeded modes (Cash, Bank Transfer, UPI, Cheque, Credit Card).
+  - **B. Custom Tags** — 8 entity tabs (Employees is the initial tab; Products, Customers,
+    Employees, Vendors, Company, Bookings, Contacts, Leads) with seeded fields `Warranty Period`
+    (`warranty_period`) under Products and `Employee Code` (`employee_code`) under Employees;
+    add/edit/delete/reorder with a real drag grip plus Move up / Move down buttons.
+  - **C. Employee Settings** — onboarding (including `Ask employees to complete their profile
+    (on invitation)`), SMS gateway, salary currency, PI/PL policies and the profile requirements
+    matrix; single footer Save with async sync feedback.
+  - **D. Tax Settings** — Watch Tutorial link with tutorial modal, GST 0% / 5% / 12% / 18% / 28%
+    slabs and add/edit modal (Name, Code, Rate %, Description, Compound Tax, Active).
+  - **E. Payment Modes** — Watch Tutorial link, 5 seeded modes (Cash, Bank Transfer, UPI,
+    Cheque, Credit Card), add/edit modal with searchable linked account and default star.
   - **F. Charge Types** — 3 seeded charge types (Transport Charges, Courier Bills,
-    Loading / Unloading Charges).
+    Loading / Unloading Charges) with Edit and Delete actions only.
   - **G. Payment Reminders** — Automatic Payment Reminders toggle (off by default) with
     Total Reminders Sent / This Month / Failed metric cards.
   - **H. Reminders** — Statement of account accordion (off by default: Disabled), channels,
-    schedule, options, postage/due thresholds and reply-to settings.
+    schedule, options, the optional note, due threshold and reply-to settings.
   - **I. Tracking Category** — list with empty state plus a form view (`← Back`) to create a
     category with options.
   - **J. Invoice Settings** — 4 tabs:
@@ -317,39 +325,42 @@ Company Profile page from the existing company record. Sections are grouped exac
     - *Signatures* — default-on-challans toggle, empty state, **Add New Signature** modal with
       Draw / Type / Upload methods and default signature choice.
     - *Notes & Terms* — rich-text notes, 9 document pills and 4 quick templates.
-  - **K. Inventory Settings** — batch & expiry tracking, valuation, discounts and a jump to
-    Product Settings.
+  - **K. Inventory Settings** — batch & expiry tracking, stock control, two discount calculation
+    methods (`Discount before Tax (GST Standard)` and `Discount on Total / MRP (Pharma/Retail)`),
+    valuation notes and a jump to Product Settings.
   - **L. Product Settings** — product form field toggles and `Defaults for new products` (12
     default fields).
   - **M. Email Configuration** — Calendar & Email Sync card with **Connect Now** modal (provider
     pick, privacy options), current provider and 6 email providers (Laabam Default Email, Custom
     SMTP, ZeptoMail, SendGrid, Microsoft Outlook, Gmail).
-  - **N. Workflow Rules** — rule builder (trigger, conditions, actions) with empty state.
+  - **N. Workflow Rules** — rule builder (trigger, conditions, `*Actions (required)`) with empty
+    state.
 - **III. Print**
-  - **A. Print Configurations** — 17 document modules, global print toggles, Add / Edit Print
-    Configuration modal with copy settings (up to 5 copies, per-copy label, template, paper,
-    title, footer, orientation) and a live document preview.
-  - **B. Print Templates** — gallery of 6 seeded templates and a template editor with Blocks /
-    Fields / Table / Bill fields tabs, merge tags, live canvas, Preview, AI Design and **Save
-    Template**.
+  - **A. Print Configurations** — Watch Tutorial link, 17 document modules, global print toggles,
+    Add / Edit Print Configuration modal with Copy Settings blocks (up to 5 copies, per-copy
+    label, template, paper, title, footer, orientation) and a live document preview.
+  - **B. Print Templates** — Watch Tutorial link, gallery of 6 seeded templates (`Use / Edit` on
+    every card) and a template editor with Blocks / Fields / Table / Bill fields tabs, merge tags,
+    live canvas, Preview, AI Design and **Save Template**.
 - **Integrations**
-  - **A. Third Party Integrations** — metrics Connected 0 / Available 14 / Syncing 0 / Errors 0,
-    searchable & categorised provider cards (14 Ready, plus Beta / Coming Soon entries) and a
-    connect modal for Ready providers.
-  - **B. API Keys** — company slug, 10 REST endpoint cards + SMS endpoint card, SMS/DLT
-    accordion, existing keys table (rate limit per minute) and **Create API Key** modal with 8
-    permission groups / 32 permissions (`0 / 32`) and Rate Limit default `100`.
-  - **C. Laabam Agent** — version `v1.1.19`, Download, deployed agents list (empty state) and
-    the 3-step Deploy New Agent wizard (Select Platform → Configure → Install).
-  - **D. Connected Devices** — Devices / Online Now / Mobile / Desktop metrics, Location
-    tracking toggle, empty state and IP vs GPS note.
-  - **E. Payment Gateways** — INR warning banner, 5 providers (Stripe, PayPal, Razorpay,
-    FacePOS, Square) and a configure sub-view (e.g. Configure PayPal) with masked credentials,
-    webhook URL `https://laabam.app/api/v1/storefront/<slug>/webhook/paypal`, test-mode toggle,
-    currency pills, Test connection and Save & Activate.
+  - **A. Third Party Integrations** — Watch Tutorial link, metrics Connected 0 / Available 14 /
+    Syncing 0 / Errors 0, searchable & categorised provider cards (14 Ready, plus Beta / Coming
+    Soon entries) and a connect modal for Ready providers.
+  - **B. API Keys** — Watch Tutorial link, company slug, 10 REST endpoint cards + SMS endpoint
+    card, SMS/DLT accordion, existing keys table (rate limit per minute) and **Create API Key**
+    modal with 8 permission groups / 32 permissions (`0 / 32`) and Rate Limit default `100`.
+  - **C. Laabam Agent** — Watch Tutorial link, version `v1.1.19`, Download, deployed agents list
+    (empty state) and the 3-step Deploy New Agent wizard (Select Platform → Configure → Install).
+  - **D. Connected Devices** — Watch Tutorial link, Devices / Online Now / Mobile / Desktop
+    metrics, Location tracking toggle, empty state and IP vs GPS note.
+  - **E. Payment Gateways** — Watch Tutorial link, INR warning banner, 5 providers (Stripe,
+    PayPal, Razorpay, FacePOS, Square) and a configure sub-view (e.g. Configure PayPal) with masked
+    credentials, webhook URL `https://laabam.app/api/v1/storefront/<slug>/webhook/paypal`,
+    test-mode toggle, currency pills, Test connection and Save & Activate.
 
-**Deliberately omitted:** `Watch Tutorial` links, trial plan badges and `Upgrade plan →` buttons
-are not part of the app (earlier requirement). Seat cards show seat usage only.
+**Watch Tutorial links:** shown on Terminology, Service Locations, Tax Settings, Payment Modes,
+Print Configurations, Print Templates, Third Party Integrations, API Keys, Laabam Agent, Connected
+Devices and Payment Gateways, each opening a short tutorial modal.
 
 In-app jumps: `window.dispatchEvent(new CustomEvent('lb-goto-section', { detail: '<section-id>' }))`
 switches sections; Inventory Settings uses it to jump to Product Settings.

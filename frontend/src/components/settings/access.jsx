@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Accordion,
   Badge,
@@ -461,7 +461,7 @@ const INVITE_ROLES = [
 const USERS_LIMIT = 3
 const AUDITORS_LIMIT = 1
 
-const EMPTY_INVITE = { role: 'Employee', employeeId: '', setPassword: false }
+const EMPTY_INVITE = { role: 'Employee', employeeId: '', mode: 'existing', name: '', email: '', setPassword: false }
 const EMPTY_AUDITOR = { name: '', email: '', setPassword: false }
 
 function roleTone(role) {
@@ -495,8 +495,8 @@ export function UsersRoles() {
       role: 'Owner',
       status: 'Active',
       invitedBy: 'System',
-      date: company?.createdAt || company?.created_at || new Date().toISOString(),
-      lastActivity: new Date().toISOString(),
+      date: company?.createdAt || company?.created_at || '',
+      lastActivity: '',
       seat: 'user',
     }),
     [user, company],
@@ -535,10 +535,6 @@ export function UsersRoles() {
   const pages = Math.max(1, Math.ceil(filtered.length / perPage))
   const safePage = Math.min(page, pages)
   const pageRows = filtered.slice((safePage - 1) * perPage, safePage * perPage)
-
-  useEffect(() => {
-    setPage(1)
-  }, [search, roleFilter, statusFilter, perPage])
 
   // Employees available to invite are the people already on the team (never the owner).
   const employees = useMemo(() => members.filter((member) => member.id !== 'owner'), [members])
@@ -608,6 +604,46 @@ export function UsersRoles() {
       setMembers([...members, record])
       closeInvite()
       toast?.(`Invitation sent to ${record.email}`)
+      return
+    }
+    if (inviteForm.mode === 'new') {
+      if (!inviteForm.name.trim()) {
+        setError('Name is required')
+        return
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteForm.email.trim())) {
+        setError('Enter a valid email address')
+        return
+      }
+      const email = inviteForm.email.trim().toLowerCase()
+      if (all.some((member) => String(member.email || '').toLowerCase() === email)) {
+        setError('A user with this email is already on the team')
+        return
+      }
+      const nextRole = inviteForm.role
+      const record = {
+        id: uid('member'),
+        name: inviteForm.name.trim(),
+        email,
+        role: nextRole,
+        status: 'Invited',
+        invitedBy: actor,
+        date: now,
+        lastActivity: '',
+        seat: nextRole === 'Auditor' ? 'auditor' : 'user',
+        inviteLink: `https://app.laabam.one/invite?company=${companyId}&email=${encodeURIComponent(email)}`,
+        history: [
+          {
+            when: now,
+            text: inviteForm.setPassword
+              ? `Invited as ${nextRole} — password set by ${actor}, no email sent`
+              : `Invited as ${nextRole} — invitation email sent to ${email}`,
+          },
+        ],
+      }
+      setMembers([...members, record])
+      closeInvite()
+      toast?.(`Invitation sent to ${email}`)
       return
     }
     const employee = employees.find((member) => member.id === inviteForm.employeeId)
@@ -704,57 +740,105 @@ export function UsersRoles() {
                   onChange={(event) => setInviteForm((prev) => ({ ...prev, role: event.target.value }))}
                 />
               </Field>
-              <div className="set-field">
-                <span className="set-label">Select Employee</span>
-                <div className="set-stack is-tight">
-                  <SearchInput
-                    value={employeeQuery}
-                    onChange={(value) => {
-                      setEmployeeQuery(value)
-                      setError('')
-                    }}
-                    placeholder="Search employee by name, email or code..."
-                  />
-                  <div
-                    className={`set-employee-box ${error === 'Select an employee' ? 'is-error' : ''}`}
-                    role="listbox"
-                    aria-label="Select Employee"
-                  >
-                    {employeeResults.length === 0 ? (
-                      <div className="set-employee-empty">No employees found</div>
-                    ) : (
-                      employeeResults.map((employee) => {
-                        const selected = inviteForm.employeeId === employee.id
-                        const code = employee.code || employee.employeeCode
-                        return (
-                          <button
-                            key={employee.id}
-                            type="button"
-                            role="option"
-                            aria-selected={selected}
-                            className={`set-employee-option ${selected ? 'is-selected' : ''}`}
-                            onClick={() => {
-                              setInviteForm((prev) => ({ ...prev, employeeId: employee.id }))
-                              setError('')
-                            }}
-                          >
-                            <span className="set-avatar">{(employee.name || '?').slice(0, 1).toUpperCase()}</span>
-                            <span className="set-employee-text">
-                              <strong>{employee.name}</strong>
-                              <small>
-                                {employee.email || '—'}
-                                {code ? ` · ${code}` : ''}
-                              </small>
-                            </span>
-                            {selected && <CheckIcon size={15} />}
-                          </button>
-                        )
-                      })
-                    )}
-                  </div>
-                </div>
-                {error === 'Select an employee' && <span className="set-hint is-error">{error}</span>}
+              <div className="set-method-pills">
+                <button
+                  type="button"
+                  className={`set-method-pill ${inviteForm.mode !== 'new' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setInviteForm((prev) => ({ ...prev, mode: 'existing' }))
+                    setError('')
+                  }}
+                >
+                  Select Employee
+                </button>
+                <button
+                  type="button"
+                  className={`set-method-pill ${inviteForm.mode === 'new' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setInviteForm((prev) => ({ ...prev, mode: 'new' }))
+                    setError('')
+                  }}
+                >
+                  Invite New Person
+                </button>
               </div>
+              {inviteForm.mode === 'new' ? (
+                <>
+                  <Field label="Full Name" required error={error === 'Name is required' ? error : ''}>
+                    <TextInput
+                      value={inviteForm.name}
+                      placeholder="e.g. Priya Sharma"
+                      onChange={(event) => {
+                        setInviteForm((prev) => ({ ...prev, name: event.target.value }))
+                        setError('')
+                      }}
+                    />
+                  </Field>
+                  <Field label="Email Address" required error={error && error !== 'Name is required' ? error : ''}>
+                    <TextInput
+                      type="email"
+                      value={inviteForm.email}
+                      placeholder="priya@company.com"
+                      onChange={(event) => {
+                        setInviteForm((prev) => ({ ...prev, email: event.target.value }))
+                        setError('')
+                      }}
+                    />
+                  </Field>
+                </>
+              ) : (
+                <div className="set-field">
+                  <span className="set-label">Select Employee</span>
+                  <div className="set-stack is-tight">
+                    <SearchInput
+                      value={employeeQuery}
+                      onChange={(value) => {
+                        setEmployeeQuery(value)
+                        setError('')
+                      }}
+                      placeholder="Search employee by name, email or code..."
+                    />
+                    <div
+                      className={`set-employee-box ${error === 'Select an employee' ? 'is-error' : ''}`}
+                      role="listbox"
+                      aria-label="Select Employee"
+                    >
+                      {employeeResults.length === 0 ? (
+                        <div className="set-employee-empty">No employees found</div>
+                      ) : (
+                        employeeResults.map((employee) => {
+                          const selected = inviteForm.employeeId === employee.id
+                          const code = employee.code || employee.employeeCode
+                          return (
+                            <button
+                              key={employee.id}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              className={`set-employee-option ${selected ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                setInviteForm((prev) => ({ ...prev, employeeId: employee.id }))
+                                setError('')
+                              }}
+                            >
+                              <span className="set-avatar">{(employee.name || '?').slice(0, 1).toUpperCase()}</span>
+                              <span className="set-employee-text">
+                                <strong>{employee.name}</strong>
+                                <small>
+                                  {employee.email || '—'}
+                                  {code ? ` · ${code}` : ''}
+                                </small>
+                              </span>
+                              {selected && <CheckIcon size={15} />}
+                            </button>
+                          )
+                        })
+                      )}
+                    </div>
+                  </div>
+                  {error === 'Select an employee' && <span className="set-hint is-error">{error}</span>}
+                </div>
+              )}
             </>
           )}
           <Checkbox
@@ -846,20 +930,33 @@ export function UsersRoles() {
 
       <Card pad={false}>
         <div className="set-toolbar">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search by name or email..." />
+          <SearchInput
+            value={search}
+            onChange={(value) => {
+              setSearch(value)
+              setPage(1)
+            }}
+            placeholder="Search by name or email..."
+          />
           <SelectInput
             className="set-filter-select"
             value={roleFilter}
             placeholder="All Roles"
             options={roleFilterOptions}
-            onChange={(event) => setRoleFilter(event.target.value)}
+            onChange={(event) => {
+              setRoleFilter(event.target.value)
+              setPage(1)
+            }}
           />
           <SelectInput
             className="set-filter-select"
             value={statusFilter}
             placeholder="All Status"
             options={['Active', 'Invited', 'Inactive']}
-            onChange={(event) => setStatusFilter(event.target.value)}
+            onChange={(event) => {
+              setStatusFilter(event.target.value)
+              setPage(1)
+            }}
           />
         </div>
 
@@ -900,8 +997,14 @@ export function UsersRoles() {
                       </td>
                       <td>{member.invitedBy || '—'}</td>
                       <td>
-                        <div className="set-cell-main">{formatIst(member.date)}</div>
-                        <div className="set-cell-sub">{timeAgo(member.date)}</div>
+                        {member.date ? (
+                          <>
+                            <div className="set-cell-main">{formatIst(member.date)}</div>
+                            <div className="set-cell-sub">{timeAgo(member.date)}</div>
+                          </>
+                        ) : (
+                          <span className="set-dash">—</span>
+                        )}
                       </td>
                       <td>
                         {member.lastActivity ? (
@@ -946,7 +1049,10 @@ export function UsersRoles() {
               page={safePage}
               pages={pages}
               perPage={perPage}
-              onPerPage={setPerPage}
+              onPerPage={(value) => {
+                setPerPage(value)
+                setPage(1)
+              }}
               onPrev={() => setPage(Math.max(1, safePage - 1))}
               onNext={() => setPage(Math.min(pages, safePage + 1))}
             />
@@ -992,7 +1098,9 @@ export function RolesPermissions() {
   const [customRoles, setCustomRoles] = useSetting('customRoles', [])
   const [members] = useSetting('teamMembers', [])
   const [modalOpen, setModalOpen] = useState(false)
+  const [editingRoleId, setEditingRoleId] = useState(null)
   const [form, setForm] = useState(EMPTY_ROLE)
+  const [roleError, setRoleError] = useState('')
   const [selected, setSelected] = useState(() => new Set())
   const [openModules, setOpenModules] = useState(() => new Set(['dashboard', 'sales']))
   const [presetId, setPresetId] = useState('')
@@ -1018,9 +1126,22 @@ export function RolesPermissions() {
   }
 
   const openCreate = () => {
+    setEditingRoleId(null)
     setForm(EMPTY_ROLE)
+    setRoleError('')
     setSelected(new Set())
     setOpenModules(new Set(['dashboard', 'sales']))
+    setPresetId('')
+    setModalOpen(true)
+  }
+
+  const openEditRole = (role) => {
+    setEditingRoleId(role.id)
+    setForm({ name: role.name, description: role.description || '' })
+    setRoleError('')
+    const keys = role.keys || []
+    setSelected(new Set(keys))
+    setOpenModules(new Set(Array.from(new Set(keys.map((key) => KEY_TO_MODULE[key]).filter(Boolean)))))
     setPresetId('')
     setModalOpen(true)
   }
@@ -1055,16 +1176,25 @@ export function RolesPermissions() {
   }
 
   const createRole = () => {
-    if (!form.name.trim()) return
+    const name = form.name.trim()
+    if (!name) return setRoleError('Role Name is required')
+    if (roles.some((role) => role.id !== editingRoleId && String(role.name).toLowerCase() === name.toLowerCase())) {
+      return setRoleError('A role with this name already exists')
+    }
     const record = {
-      id: uid('role'),
-      name: form.name.trim(),
+      id: editingRoleId || uid('role'),
+      name,
       description: form.description.trim() || 'Custom role',
       keys: Array.from(selected),
     }
-    setCustomRoles([...customRoles, record])
+    if (editingRoleId) {
+      setCustomRoles(customRoles.map((role) => (role.id === editingRoleId ? record : role)))
+      toast?.(`${record.name} role updated`)
+    } else {
+      setCustomRoles([...customRoles, record])
+      toast?.(`${record.name} role created with ${record.keys.length} permission${record.keys.length === 1 ? '' : 's'}`)
+    }
     setModalOpen(false)
-    toast?.(`${record.name} role created with ${record.keys.length} permission${record.keys.length === 1 ? '' : 's'}`)
   }
 
   const removeRole = (id) => {
@@ -1159,23 +1289,42 @@ export function RolesPermissions() {
               </span>
             </div>
             {!role.all && (
-              <span
-                className="set-link is-danger set-role-remove"
-                role="button"
-                tabIndex={0}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  removeRole(role.id)
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
+              <div className="set-row-actions">
+                <span
+                  className="set-link set-role-remove"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    openEditRole(role)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.stopPropagation()
+                      openEditRole(role)
+                    }
+                  }}
+                >
+                  Edit role
+                </span>
+                <span
+                  className="set-link is-danger set-role-remove"
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
                     event.stopPropagation()
                     removeRole(role.id)
-                  }
-                }}
-              >
-                Remove role
-              </span>
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.stopPropagation()
+                      removeRole(role.id)
+                    }
+                  }}
+                >
+                  Remove role
+                </span>
+              </div>
             )}
           </button>
         ))}
@@ -1266,7 +1415,7 @@ export function RolesPermissions() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Create Role"
+        title={editingRoleId ? 'Edit Role' : 'Create Role'}
         size="lg"
         footer={
           <>
@@ -1274,7 +1423,7 @@ export function RolesPermissions() {
               Cancel
             </button>
             <button type="button" className="set-btn is-primary" onClick={createRole} disabled={!form.name.trim()}>
-              Create Role
+              {editingRoleId ? 'Save Changes' : 'Create Role'}
             </button>
           </>
         }
@@ -1297,11 +1446,14 @@ export function RolesPermissions() {
             </div>
           </div>
           <Grid cols={2}>
-            <Field label="Role Name" required>
+            <Field label="Role Name" required error={roleError}>
               <TextInput
                 value={form.name}
                 placeholder="e.g. HR Manager"
-                onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+                onChange={(event) => {
+                  setForm((prev) => ({ ...prev, name: event.target.value }))
+                  setRoleError('')
+                }}
               />
             </Field>
             <Field label="Description">
@@ -1435,22 +1587,26 @@ export function ModulesSettings() {
   )
   const salesTotal = salesGroups.reduce((total, group) => total + group.items.length, 0)
 
-  const toggleSalesMenu = (groupId, item, value) => {
+  const toggleModuleMenu = (moduleId, groupId, item, value) => {
+    const modGroups = moduleId === 'sales' ? SALES_MENU_GROUPS : OTHER_MENU_GROUPS[moduleId] || []
+    const current = menus[moduleId] || buildDefaultMenus(modGroups)
     setMenus({
       ...menus,
-      sales: {
-        ...salesMenus,
-        [groupId]: { ...(salesMenus[groupId] || {}), [item]: value },
+      [moduleId]: {
+        ...current,
+        [groupId]: { ...(current[groupId] || {}), [item]: value },
       },
     })
   }
 
-  const toggleGroup = (groupId, items, value) => {
+  const toggleModuleGroup = (moduleId, groupId, items, value) => {
+    const modGroups = moduleId === 'sales' ? SALES_MENU_GROUPS : OTHER_MENU_GROUPS[moduleId] || []
+    const current = menus[moduleId] || buildDefaultMenus(modGroups)
     const nextGroup = {}
     items.forEach((item) => {
       nextGroup[item] = value
     })
-    setMenus({ ...menus, sales: { ...salesMenus, [groupId]: nextGroup } })
+    setMenus({ ...menus, [moduleId]: { ...current, [groupId]: nextGroup } })
   }
 
   const toggleSupportItem = (menuId, groupId, item, value) => {
@@ -1495,7 +1651,7 @@ export function ModulesSettings() {
                 </h4>
                 <Toggle
                   checked={allOn}
-                  onChange={(value) => toggleGroup(group.id, group.items, value)}
+                  onChange={(value) => toggleModuleGroup('sales', group.id, group.items, value)}
                   label={`Toggle all ${group.name}`}
                 />
               </div>
@@ -1505,7 +1661,7 @@ export function ModulesSettings() {
                   return (
                     <div key={item} className={`set-config-item ${on ? '' : 'is-off'}`}>
                       <span>{item}</span>
-                      <Toggle checked={on} onChange={(value) => toggleSalesMenu(group.id, item, value)} label={item} />
+                      <Toggle checked={on} onChange={(value) => toggleModuleMenu('sales', group.id, item, value)} label={item} />
                     </div>
                   )
                 })}
@@ -1519,6 +1675,12 @@ export function ModulesSettings() {
 
   const renderOtherConfig = (mod) => {
     const groups = OTHER_MENU_GROUPS[mod.id] || []
+    const modMenus = menus[mod.id] || buildDefaultMenus(groups)
+    const modTotal = groups.reduce((total, group) => total + group.items.length, 0)
+    const modEnabled = groups.reduce(
+      (total, group) => total + group.items.filter((item) => modMenus[group.id]?.[item] !== false).length,
+      0,
+    )
     return (
       <Modal
         open={configModule === mod.id}
@@ -1533,21 +1695,38 @@ export function ModulesSettings() {
         }
       >
         <div className="set-menu-config">
-          {groups.map((group) => (
-            <div key={group.id} className="set-config-group">
-              <div className="set-config-group-head">
-                <h4>{group.name}</h4>
+          <div className="set-config-summary">
+            {modEnabled} of {modTotal} {mod.name} menus enabled
+          </div>
+          {groups.map((group) => {
+            const enabledInGroup = group.items.filter((item) => modMenus[group.id]?.[item] !== false).length
+            const allOn = enabledInGroup === group.items.length
+            return (
+              <div key={group.id} className="set-config-group">
+                <div className="set-config-group-head">
+                  <h4>
+                    {group.name} <span className="set-acc-count">{enabledInGroup}/{group.items.length}</span>
+                  </h4>
+                  <Toggle
+                    checked={allOn}
+                    onChange={(value) => toggleModuleGroup(mod.id, group.id, group.items, value)}
+                    label={`Toggle all ${group.name}`}
+                  />
+                </div>
+                <div className="set-config-items">
+                  {group.items.map((item) => {
+                    const on = modMenus[group.id]?.[item] !== false
+                    return (
+                      <div key={item} className={`set-config-item ${on ? '' : 'is-off'}`}>
+                        <span>{item}</span>
+                        <Toggle checked={on} onChange={(value) => toggleModuleMenu(mod.id, group.id, item, value)} label={item} />
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
-              <div className="set-config-items">
-                {group.items.map((item) => (
-                  <div key={item} className="set-config-item">
-                    <span>{item}</span>
-                    <Badge tone="green">On</Badge>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </Modal>
     )

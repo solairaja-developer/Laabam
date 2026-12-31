@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Badge,
   Card,
@@ -40,14 +40,25 @@ const INVENTORY_SEED = {
   autoProductDiscount: true,
 }
 
+function normalizeInventory(source) {
+  const method = source?.discountMethod
+  return {
+    ...INVENTORY_SEED,
+    ...source,
+    discountMethod: method === 'mrp' || method === 'total' ? 'total_mrp' : method || 'before_tax',
+  }
+}
+
 export function InventorySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('inventorySettings', INVENTORY_SEED)
-  const [draft, setDraft] = useState(() => ({ ...INVENTORY_SEED, ...saved }))
+  const [prevSaved, setPrevSaved] = useState(saved)
+  const [draft, setDraft] = useState(() => normalizeInventory(saved))
 
-  useEffect(() => {
-    setDraft({ ...INVENTORY_SEED, ...saved })
-  }, [saved])
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
+    setDraft(normalizeInventory(saved))
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
@@ -139,13 +150,12 @@ export function InventorySettings() {
             <span className="set-label">Discount Calculation Method</span>
             <RadioCards
               name="discountMethod"
-              cols={3}
+              cols={2}
               value={draft.discountMethod}
               onChange={(value) => set('discountMethod', value)}
               options={[
                 { value: 'before_tax', label: 'Discount before Tax (GST Standard)', hint: 'Discount first, then GST on the net value.' },
-                { value: 'total', label: 'Discount on Total', hint: 'GST on the full value, then discount on the total.' },
-                { value: 'mrp', label: 'MRP (Pharma/Retail)', hint: 'Discount calculated against the printed MRP.' },
+                { value: 'total_mrp', label: 'Discount on Total / MRP (Pharma/Retail)', hint: 'GST on the full value, then discount on the total or printed MRP.' },
               ]}
             />
           </div>
@@ -240,6 +250,7 @@ const SAC_SUGGESTIONS = ['998314', '998315', '998313', '998519', '997212', '0044
 export function ProductSettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('productSettings', PRODUCT_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({
     ...PRODUCT_SEED,
     ...saved,
@@ -247,14 +258,15 @@ export function ProductSettings() {
     defaults: { ...PRODUCT_SEED.defaults, ...saved.defaults },
   }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({
       ...PRODUCT_SEED,
       ...saved,
       fields: { ...PRODUCT_SEED.fields, ...saved.fields },
       defaults: { ...PRODUCT_SEED.defaults, ...saved.defaults },
     })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
   const setField = (key, value) => setDraft((prev) => ({ ...prev, fields: { ...prev.fields, [key]: value } }))
@@ -427,6 +439,7 @@ const EMAIL_PROVIDERS = [
 
 const EMAIL_SEED = {
   provider: 'laabam',
+  smtp: { host: '', port: '587', encryption: 'TLS', username: '', password: '', fromEmail: '', fromName: '' },
   connections: [],
   sync: { calendar: true, email: true, privacy: 'full', provider: 'google' },
 }
@@ -440,13 +453,25 @@ const PRIVACY_OPTIONS = [
 export function EmailConfiguration() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('emailConfig', EMAIL_SEED)
-  const [draft, setDraft] = useState(() => ({ ...EMAIL_SEED, ...saved, sync: { ...EMAIL_SEED.sync, ...saved.sync } }))
+  const [prevSaved, setPrevSaved] = useState(saved)
+  const [draft, setDraft] = useState(() => ({
+    ...EMAIL_SEED,
+    ...saved,
+    smtp: { ...EMAIL_SEED.smtp, ...saved.smtp },
+    sync: { ...EMAIL_SEED.sync, ...saved.sync },
+  }))
   const [syncOpen, setSyncOpen] = useState(false)
   const [syncForm, setSyncForm] = useState(() => ({ calendar: true, email: true, privacy: 'full', provider: 'google' }))
 
-  useEffect(() => {
-    setDraft({ ...EMAIL_SEED, ...saved, sync: { ...EMAIL_SEED.sync, ...saved.sync } })
-  }, [saved])
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
+    setDraft({
+      ...EMAIL_SEED,
+      ...saved,
+      smtp: { ...EMAIL_SEED.smtp, ...saved.smtp },
+      sync: { ...EMAIL_SEED.sync, ...saved.sync },
+    })
+  }
 
   const current = EMAIL_PROVIDERS.find((provider) => provider.id === draft.provider) || EMAIL_PROVIDERS[0]
 
@@ -562,6 +587,59 @@ export function EmailConfiguration() {
               icon: <MailIcon size={17} />,
             }))}
           />
+          {draft.provider === 'smtp' && (
+            <div className="set-subpanel">
+              <div className="set-subhead">SMTP Server Details</div>
+              <Grid cols={3}>
+                <Field label="SMTP Host" required>
+                  <TextInput
+                    value={draft.smtp?.host || ''}
+                    placeholder="smtp.yourcompany.com"
+                    onChange={(event) => setDraft((prev) => ({ ...prev, smtp: { ...prev.smtp, host: event.target.value } }))}
+                  />
+                </Field>
+                <Field label="Port" required>
+                  <TextInput
+                    value={draft.smtp?.port || '587'}
+                    placeholder="587"
+                    mono
+                    onChange={(event) => setDraft((prev) => ({ ...prev, smtp: { ...prev.smtp, port: event.target.value } }))}
+                  />
+                </Field>
+                <Field label="Encryption">
+                  <SelectInput
+                    value={draft.smtp?.encryption || 'TLS'}
+                    options={['TLS', 'SSL', 'None']}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, smtp: { ...prev.smtp, encryption: event.target.value } }))}
+                  />
+                </Field>
+                <Field label="SMTP Username">
+                  <TextInput
+                    value={draft.smtp?.username || ''}
+                    placeholder="mailer@yourcompany.com"
+                    onChange={(event) => setDraft((prev) => ({ ...prev, smtp: { ...prev.smtp, username: event.target.value } }))}
+                  />
+                </Field>
+                <Field label="SMTP Password">
+                  <TextInput
+                    type="password"
+                    value={draft.smtp?.password || ''}
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                    onChange={(event) => setDraft((prev) => ({ ...prev, smtp: { ...prev.smtp, password: event.target.value } }))}
+                  />
+                </Field>
+                <Field label="From Email">
+                  <TextInput
+                    type="email"
+                    value={draft.smtp?.fromEmail || ''}
+                    placeholder="billing@yourcompany.com"
+                    onChange={(event) => setDraft((prev) => ({ ...prev, smtp: { ...prev.smtp, fromEmail: event.target.value } }))}
+                  />
+                </Field>
+              </Grid>
+            </div>
+          )}
           <div className="set-form-actions">
             <button type="button" className="set-btn is-primary" onClick={save}>
               Save Configuration
@@ -807,9 +885,7 @@ export function WorkflowRules() {
           <div className="set-rule-block">
             <div className="set-rule-head">
               <div>
-                <strong>
-                  Actions<em className="set-required">*</em>
-                </strong>
+                <strong>*Actions (required)</strong>
                 <span className="set-hint">What Laabam should do when the trigger fires and conditions match.</span>
               </div>
               <button type="button" className="set-link" onClick={addAction}>

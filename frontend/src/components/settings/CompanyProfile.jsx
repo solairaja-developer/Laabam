@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Badge,
   Card,
@@ -342,16 +342,21 @@ export default function CompanyProfile({ focusTab, focusNonce }) {
   const { toast, company, onCompanyUpdated } = useSettingsCtx()
   const seed = useMemo(() => companySeed(company), [company])
   const [saved, setSaved] = useSetting('companyProfile', seed)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => buildDraft(saved))
-  const [tab, setTab] = useState('general')
+  const [tab, setTab] = useState(() => (focusNonce && focusTab ? focusTab : 'general'))
+  const [prevFocus, setPrevFocus] = useState(() => (focusNonce && focusTab ? `${focusNonce}:${focusTab}` : ''))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft(buildDraft(saved))
-  }, [saved])
+  }
 
-  useEffect(() => {
-    if (focusNonce && focusTab) setTab(focusTab)
-  }, [focusNonce, focusTab])
+  const nextFocus = focusNonce && focusTab ? `${focusNonce}:${focusTab}` : ''
+  if (nextFocus && prevFocus !== nextFocus) {
+    setPrevFocus(nextFocus)
+    setTab(focusTab)
+  }
 
   const update = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
@@ -768,6 +773,7 @@ function AddressTab({ draft, update }) {
                     placeholder="Start typing your city or area..."
                     disabled={manual}
                     onFocus={() => !manual && setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
                     onChange={(event) => {
                       setQuery(event.target.value)
                       setShowSuggestions(true)

@@ -1387,6 +1387,10 @@ export default function Dashboard({
 
   const isDashboard = activeView === 'dashboard'
   const isProfile = activeView === 'profile'
+  const isSettings = activeView === 'settings'
+  const settingsItemMeta = isSettings
+    ? SETTINGS_ITEMS.find((item) => item.id === settingsSection) || SETTINGS_ITEMS[0]
+    : null
   const pageLabel = isDashboard
     ? 'Dashboard'
     : isProfile
@@ -1478,9 +1482,19 @@ export default function Dashboard({
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <span className="crumb-muted">Home</span>
             <ChevronRightIcon size={14} />
-            <span className="crumb-current" aria-current="page">
-              {pageLabel}
-            </span>
+            {settingsItemMeta ? (
+              <>
+                <span className="crumb-muted">{pageLabel}</span>
+                <ChevronRightIcon size={14} />
+                <span className="crumb-current" aria-current="page">
+                  {settingsItemMeta.label}
+                </span>
+              </>
+            ) : (
+              <span className="crumb-current" aria-current="page">
+                {pageLabel}
+              </span>
+            )}
           </nav>
         </div>
 

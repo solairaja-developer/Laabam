@@ -186,6 +186,16 @@ function mergeInitial(initial, stored) {
   return stored
 }
 
+function readStoredSetting(storageKey, initial) {
+  try {
+    const raw = localStorage.getItem(storageKey)
+    if (raw !== null) return mergeInitial(initial, JSON.parse(raw))
+  } catch {
+    // Malformed storage falls back to the defaults.
+  }
+  return initial
+}
+
 export function useSetting(key, initial) {
   const { companyId } = useSettingsCtx()
   const storageKey = settingsKey(companyId, key)
@@ -194,47 +204,39 @@ export function useSetting(key, initial) {
     initialRef.current = initial
   })
 
-  const read = useCallback(() => {
-    try {
-      const raw = localStorage.getItem(storageKey)
-      if (raw !== null) return mergeInitial(initialRef.current, JSON.parse(raw))
-    } catch {
-      // Malformed storage falls back to the defaults.
-    }
-    return initialRef.current
-  }, [storageKey])
+  const [state, setState] = useState(() => ({
+    storageKey,
+    value: readStoredSetting(storageKey, initial),
+  }))
 
-  const [value, setValueState] = useState(read)
+  // If the company (storageKey) changes, derive the new cached value synchronously during render.
+  const value = state.storageKey === storageKey ? state.value : readStoredSetting(storageKey, initial)
+  if (state.storageKey !== storageKey) {
+    setState({ storageKey, value })
+  }
+
   const valueRef = useRef(value)
-
   useEffect(() => {
     valueRef.current = value
   }, [value])
-
-  // Reload when the company (storage key) changes.
-  useEffect(() => {
-    const next = read()
-    valueRef.current = next
-    setValueState(next)
-  }, [read])
 
   useEffect(() => {
     const onChange = (event) => {
       if (event.detail?.storageKey !== storageKey) return
       valueRef.current = event.detail.value
-      setValueState(event.detail.value)
+      setState({ storageKey, value: event.detail.value })
     }
     const onReset = (event) => {
       if (event.detail?.companyId && String(event.detail.companyId) !== String(companyId)) return
-      const next = read()
+      const next = readStoredSetting(storageKey, initialRef.current)
       valueRef.current = next
-      setValueState(next)
+      setState({ storageKey, value: next })
     }
     const onHydrate = (event) => {
       if (String(event.detail?.companyId) !== String(companyId)) return
-      const next = read()
+      const next = readStoredSetting(storageKey, initialRef.current)
       valueRef.current = next
-      setValueState(next)
+      setState({ storageKey, value: next })
     }
     window.addEventListener(CHANGE_EVENT, onChange)
     window.addEventListener(RESET_EVENT, onReset)
@@ -244,7 +246,7 @@ export function useSetting(key, initial) {
       window.removeEventListener(RESET_EVENT, onReset)
       window.removeEventListener(HYDRATE_EVENT, onHydrate)
     }
-  }, [storageKey, companyId, read])
+  }, [storageKey, companyId])
 
   const setValue = useCallback(
     (next) => {
@@ -255,7 +257,7 @@ export function useSetting(key, initial) {
       } catch {
         // Storage may be unavailable; the value still works for this session.
       }
-      setValueState(resolved)
+      setState({ storageKey, value: resolved })
       window.dispatchEvent(
         new CustomEvent(CHANGE_EVENT, { detail: { storageKey, value: resolved } }),
       )

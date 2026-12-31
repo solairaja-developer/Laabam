@@ -23,6 +23,8 @@ import {
   TextInput,
   Toggle,
   TrashIcon,
+  TutorialLink,
+  TutorialModal,
 } from './ui.jsx'
 import { uid, useSetting, useSettingsCtx } from './store.js'
 import {
@@ -159,6 +161,7 @@ export function ThirdPartyIntegrations() {
   const [category, setCategory] = useState('')
   const [connectTarget, setConnectTarget] = useState(null)
   const [accountLabel, setAccountLabel] = useState('')
+  const [tutorialOpen, setTutorialOpen] = useState(false)
 
   const connectedCount = ALL_PROVIDERS.filter((item) => connected?.[item.id]?.connectedAt).length
 
@@ -212,6 +215,7 @@ export function ThirdPartyIntegrations() {
     <SetPage
       title="Third Party Integrations"
       subtitle="Connect Laabam with the accounting, messaging, storage and automation tools your business already uses."
+      actions={<TutorialLink onClick={() => setTutorialOpen(true)} />}
     >
       <StatGrid cols={4}>
         <StatCard label="Connected" value={connectedCount} tone="green" icon={<CheckCircleFilledIcon size={17} />} />
@@ -344,6 +348,28 @@ export function ThirdPartyIntegrations() {
           </div>
         )}
       </Modal>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Third Party Integrations Tutorial"
+        subtitle="Connect Laabam with the tools your business already uses."
+        steps={[
+          <>
+            <strong>Find an integration.</strong> Search by name or narrow the list with the category filter. Available
+            providers show a Ready badge.
+          </>,
+          <>
+            <strong>Connect an account.</strong> Open a Ready provider card, give the account a label so your team knows
+            which account it is, and confirm the connection.
+          </>,
+          <>
+            <strong>Manage or disconnect.</strong> Open a connected provider at any time to see its details or stop
+            future syncs.
+          </>,
+        ]}
+        tip="Beta and Coming Soon providers are visible so you can plan ahead; they cannot be connected until they are Ready."
+      />
     </SetPage>
   )
 }
@@ -420,6 +446,7 @@ export function ApiKeys() {
   const [form, setForm] = useState(EMPTY_API_KEY)
   const [error, setError] = useState('')
   const [smsOpen, setSmsOpen] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const slug = companySlug(company)
   const base = `https://api.laabam.one/v1/${slug}`
   const smsUrl = `https://api.laabam.one/v1/messaging/${slug}/sms`
@@ -489,6 +516,7 @@ export function ApiKeys() {
       subtitle="Build your own integrations with the Laabam REST API. Create keys with exactly the permissions they need."
       actions={
         <>
+          <TutorialLink onClick={() => setTutorialOpen(true)} />
           <button type="button" className="set-btn is-ghost" onClick={() => window.open('https://docs.laabam.one/api', '_blank', 'noopener,noreferrer')}>
             API Docs
           </button>
@@ -736,6 +764,28 @@ export function ApiKeys() {
           </Grid>
         </div>
       </Modal>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="API Keys Tutorial"
+        subtitle="Build your own integrations with the Laabam REST API."
+        steps={[
+          <>
+            <strong>Use the integration details.</strong> Copy your company slug and the endpoint URLs your developers
+            need, including the SMS endpoint and DLT identifiers.
+          </>,
+          <>
+            <strong>Create a scoped key.</strong> Name the key, optionally restrict allowed domains, tick only the
+            permissions it needs, and set a rate limit and expiry date.
+          </>,
+          <>
+            <strong>Revoke keys you no longer use.</strong> Existing keys list their client ID, status, rate limit,
+            expiry and last used time; revoke a key to stop it immediately.
+          </>,
+        ]}
+        tip="Give each website or tool its own key with the smallest set of permissions so you can revoke one without affecting the rest."
+      />
     </SetPage>
   )
 }
@@ -771,6 +821,7 @@ export function LaabamAgent() {
   const { toast } = useSettingsCtx()
   const [agents, setAgents] = useSetting('agents', [])
   const [wizardOpen, setWizardOpen] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [step, setStep] = useState(1)
   const [form, setForm] = useState(EMPTY_WIZARD)
   const [error, setError] = useState('')
@@ -840,9 +891,12 @@ export function LaabamAgent() {
       title="Laabam Agent"
       subtitle="Run a small desktop agent on your office computers to keep data in sync and print documents reliably."
       actions={
-        <button type="button" className="set-btn is-primary" onClick={openWizard}>
-          <PlusIcon size={15} /> Deploy New Agent
-        </button>
+        <>
+          <TutorialLink onClick={() => setTutorialOpen(true)} />
+          <button type="button" className="set-btn is-primary" onClick={openWizard}>
+            <PlusIcon size={15} /> Deploy New Agent
+          </button>
+        </>
       }
     >
       <Card title="Agent Version" subtitle="The latest agent for every supported platform.">
@@ -1058,6 +1112,28 @@ export function LaabamAgent() {
           )}
         </div>
       </Modal>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Laabam Agent Tutorial"
+        subtitle="Run a small desktop agent to keep data in sync and print reliably."
+        steps={[
+          <>
+            <strong>Download the latest agent.</strong> The Agent Version card shows the current release, release date
+            and size for Windows, macOS, Linux and Docker.
+          </>,
+          <>
+            <strong>Deploy a new agent.</strong> Choose the platform, give the agent a recognisable name, set the server
+            URL and sync interval, then copy the install command.
+          </>,
+          <>
+            <strong>Finish on the office computer.</strong> Run the command or installer, then press Complete Setup.
+            The agent appears in Deployed Agents and shows Offline until it first connects.
+          </>,
+        ]}
+        tip="Keep automatic updates on so printing and sync keep working after new agent releases."
+      />
     </SetPage>
   )
 }
@@ -1071,6 +1147,7 @@ const DEVICE_SEED = { devices: [], locationTracking: false }
 export function ConnectedDevices() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('connectedDevices', DEVICE_SEED)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const devices = saved.devices || []
   const online = devices.filter((device) => device.online).length
   const mobile = devices.filter((device) => device.type === 'Mobile').length
@@ -1085,6 +1162,7 @@ export function ConnectedDevices() {
     <SetPage
       title="Connected Devices"
       subtitle="Phones, tablets and computers where your team signs in to Laabam."
+      actions={<TutorialLink onClick={() => setTutorialOpen(true)} />}
     >
       <StatGrid cols={4}>
         <StatCard label="Devices" value={devices.length} tone="cyan" icon={<MonitorIcon size={17} />} />
@@ -1114,6 +1192,28 @@ export function ConnectedDevices() {
         Location shown for computers is derived from the IP address and is accurate to the city or region. Location shown
         for mobile devices comes from GPS and is accurate to the street, building or delivery stop when the app is active.
       </p>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Connected Devices Tutorial"
+        subtitle="Phones, tablets and computers where your team signs in to Laabam."
+        steps={[
+          <>
+            <strong>See activity at a glance.</strong> The Devices, Online Now, Mobile and Desktop cards summarise every
+            device signed in to your company.
+          </>,
+          <>
+            <strong>Choose location tracking.</strong> Switch Location tracking on to record where deliveries, visits
+            and field staff activity happen; each device asks permission first.
+          </>,
+          <>
+            <strong>Review new devices.</strong> Devices appear in the list automatically once your team signs in on the
+            mobile or desktop app.
+          </>,
+        ]}
+        tip="Computer locations come from IP address (city or region) while mobile locations use GPS (street or building when the app is active)."
+      />
     </SetPage>
   )
 }
@@ -1219,6 +1319,8 @@ function gatewaySupported(def) {
 export function PaymentGateways() {
   const { toast, company } = useSettingsCtx()
   const [saved, setSaved] = useSetting('paymentGateways', {})
+  const [currenciesSaved] = useSetting('currencies', { base: 'INR' })
+  const [profileSaved] = useSetting('companyProfile', {})
   const [setupKey, setSetupKey] = useState(null)
   const [form, setForm] = useState(null)
   const [showId, setShowId] = useState(false)
@@ -1226,6 +1328,7 @@ export function PaymentGateways() {
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState('')
   const [error, setError] = useState('')
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const slug = companySlug(company)
 
   const gateways = saved && typeof saved === 'object' ? saved : {}
@@ -1478,16 +1581,26 @@ export function PaymentGateways() {
     )
   }
 
+  const baseCurrency = String(currenciesSaved?.base || profileSaved?.currency || 'INR').toUpperCase()
+  const currencySupported = CURRENCY_PILLS.includes(baseCurrency)
+
   return (
     <SetPage
       title="Payment Gateways"
       subtitle="Collect payments online against invoices and storefront orders."
+      actions={<TutorialLink onClick={() => setTutorialOpen(true)} />}
     >
-      <InfoBanner tone="warn" title="Invoices in INR cannot be paid online">
-        Online payment collection currently works for businesses that bill in USD, EUR, GBP, AUD, CAD, SGD, HKD or MYR. Your
-        company currency is INR, so online payment links on invoices stay disabled until you add a supported currency or
-        change the base currency. You can still set up a gateway now — it will be ready for foreign-currency invoices.
-      </InfoBanner>
+      {currencySupported ? (
+        <InfoBanner tone="info" title={`Online payments ready for ${baseCurrency}`}>
+          Your company currency is {baseCurrency}, which is supported for online checkout links on invoices and storefront orders.
+        </InfoBanner>
+      ) : (
+        <InfoBanner tone="warn" title={`Invoices in ${baseCurrency} cannot be paid online`}>
+          Online payment collection currently works for businesses that bill in USD, EUR, GBP, AUD, CAD, SGD, HKD or MYR. Your
+          company currency is {baseCurrency}, so online payment links on invoices stay disabled until you add a supported currency or
+          change the base currency. You can still set up a gateway now — it will be ready for foreign-currency invoices.
+        </InfoBanner>
+      )}
 
       <div className="set-gw-grid">
         {GATEWAY_DEFS.map((gw) => {
@@ -1517,6 +1630,28 @@ export function PaymentGateways() {
           )
         })}
       </div>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Payment Gateways Tutorial"
+        subtitle="Collect payments online against invoices and storefront orders."
+        steps={[
+          <>
+            <strong>Pick a provider.</strong> Stripe, PayPal, Razorpay, FacePOS and Square each show their supported
+            currencies and regions. Press Configure to set one up.
+          </>,
+          <>
+            <strong>Enter credentials and webhook.</strong> Set the display name shown at checkout, copy the Client ID
+            and Client Secret, and paste the webhook address into your provider dashboard.
+          </>,
+          <>
+            <strong>Choose environment and currencies.</strong> Turn Test mode on while trying sandbox credentials, pick
+            the accepted currencies, test the connection, then Save &amp; Activate.
+          </>,
+        ]}
+        tip="Online payment links stay disabled for INR invoices until you add a supported billing currency or change the base currency."
+      />
     </SetPage>
   )
 }

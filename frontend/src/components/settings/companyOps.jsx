@@ -10,6 +10,7 @@ import {
   Grid,
   IconButton,
   InfoBanner,
+  InputGroup,
   Modal,
   NumberInput,
   SelectInput,
@@ -22,6 +23,8 @@ import {
   TextArea,
   TextInput,
   Toggle,
+  TutorialLink,
+  TutorialModal,
 } from './ui.jsx'
 import {
   CHANGE_EVENT,
@@ -38,11 +41,13 @@ import {
   ClockIcon,
   DownloadIcon,
   GripIcon,
+  MapPinIcon,
   PlayCircleIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
   ShieldIcon,
+  SlidersIcon,
 } from '../icons.jsx'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
@@ -261,13 +266,15 @@ function normalizeCurrencyDraft(value) {
 export function CurrencySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('currencies', CURRENCY_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => normalizeCurrencyDraft(saved))
   const [draggedCode, setDraggedCode] = useState('')
   const [dragOverCode, setDragOverCode] = useState('')
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft(normalizeCurrencyDraft(saved))
-  }, [saved])
+  }
 
   const baseRow = draft.rows.find((row) => row.code === draft.base)
 
@@ -468,11 +475,13 @@ const PAYROLL_SEED = {
 export function PayrollSettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('payroll', PAYROLL_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...PAYROLL_SEED, ...saved }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...PAYROLL_SEED, ...saved })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
@@ -578,7 +587,9 @@ export function PayrollSettings() {
       <Card title="Late arrival penalty" subtitle="Applied when an employee arrives late more often than allowed.">
         <Grid cols={2}>
           <Field label="Amount per late day">
-            <NumberInput min="0" prefix="₹" value={draft.lateAmount} onChange={(event) => set('lateAmount', Number(event.target.value))} />
+            <InputGroup prefix="₹">
+              <NumberInput min="0" value={draft.lateAmount} onChange={(event) => set('lateAmount', Number(event.target.value))} />
+            </InputGroup>
           </Field>
           <Field label="Free late days each month">
             <NumberInput min="0" value={draft.freeLateDays} onChange={(event) => set('freeLateDays', Number(event.target.value))} />
@@ -1180,15 +1191,17 @@ const TERMINOLOGY_PRESETS = [
 export function TerminologySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('terminology', { preset: 'generic', values: TERMINOLOGY_DEFAULTS })
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [tutorialOpen, setTutorialOpen] = useState(false)
   const [draft, setDraft] = useState(() => ({
     preset: saved.preset || 'generic',
     values: clone({ ...TERMINOLOGY_DEFAULTS, ...saved.values }),
   }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ preset: saved.preset || 'generic', values: clone({ ...TERMINOLOGY_DEFAULTS, ...saved.values }) })
-  }, [saved])
+  }
 
   const applyPreset = (preset) => {
     setDraft({ preset: preset.id, values: clone(preset.values) })
@@ -1367,7 +1380,7 @@ const EMPTY_LOCATION = {
   phoneCode: '+91',
   phone: '',
   email: '',
-  country: 'India (IN)',
+  country: 'India / IN',
   state: '',
   city: '',
   area: '',
@@ -1381,6 +1394,11 @@ const EMPTY_LOCATION = {
 export function ServiceLocations() {
   const { toast } = useSettingsCtx()
   const [locations, setLocations] = useSetting('serviceLocations', [])
+  const [view, setView] = useState('list')
+  const [editingId, setEditingId] = useState(null)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
+  const [showFilters, setShowFilters] = useState(false)
+  const [filters, setFilters] = useState({ search: '', type: '', status: '' })
   const [form, setForm] = useState(EMPTY_LOCATION)
   const [query, setQuery] = useState('')
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -1392,6 +1410,29 @@ export function ServiceLocations() {
     if (!q) return []
     return LOCATION_CITIES.filter((item) => item.city.toLowerCase().includes(q) || item.state.toLowerCase().includes(q)).slice(0, 5)
   }, [query])
+
+  const filtered = useMemo(() => {
+    const q = filters.search.trim().toLowerCase()
+    return locations
+      .filter((loc) => {
+        if (filters.type && loc.type !== filters.type) return false
+        const active = loc.active !== false
+        if (filters.status === 'active' && !active) return false
+        if (filters.status === 'inactive' && active) return false
+        if (!q) return true
+        const haystack = [loc.name, loc.code, loc.type, loc.area, loc.city, loc.state, loc.pincode, loc.phone, loc.email]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        return haystack.includes(q)
+      })
+      .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || String(a.name || '').localeCompare(String(b.name || '')))
+  }, [locations, filters])
+
+  const hasFilters = Boolean(filters.search.trim() || filters.type || filters.status)
+
+  const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }))
+  const clearFilters = () => setFilters({ search: '', type: '', status: '' })
 
   const detect = () => {
     if (!navigator.geolocation) {
@@ -1405,158 +1446,285 @@ export function ServiceLocations() {
     )
   }
 
-  const create = () => {
+  const openCreate = () => {
+    setEditingId(null)
+    setForm(EMPTY_LOCATION)
+    setQuery('')
+    setError('')
+    setView('form')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const openEdit = (loc) => {
+    setEditingId(loc.id)
+    setForm({ ...EMPTY_LOCATION, ...loc })
+    setQuery([loc.city, loc.state].filter(Boolean).join(', '))
+    setError('')
+    setView('form')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const closeForm = () => {
+    setView('list')
+    setEditingId(null)
+    setForm(EMPTY_LOCATION)
+    setQuery('')
+    setError('')
+  }
+
+  const saveLocation = async () => {
     if (!form.name.trim()) {
       setError('Name is required')
       return
     }
-    record(form)
+    const isEdit = !!editingId
+    const name = form.name.trim()
+    const next = isEdit
+      ? locations.map((item) => (item.id === editingId ? { ...item, ...form, name } : item))
+      : [...locations, { ...form, id: uid('loc'), name, createdAt: new Date().toISOString() }]
+    const synced = await setLocations(next)
+    closeForm()
+    toast?.(
+      synced
+        ? `${name} ${isEdit ? 'updated' : 'added'}`
+        : `${name} ${isEdit ? 'updated' : 'added'} on this device only — server sync failed`,
+    )
   }
 
-  const record = (data) => {
-    const item = { ...data, id: uid('loc'), name: data.name.trim(), createdAt: new Date().toISOString() }
-    setLocations([...locations, item])
-    setForm(EMPTY_LOCATION)
-    setQuery('')
-    setError('')
-    toast?.(`${item.name} added`)
+  const remove = async (loc) => {
+    const synced = await setLocations(locations.filter((item) => item.id !== loc.id))
+    toast?.(synced ? `${loc.name} deleted` : `${loc.name} deleted on this device only — server sync failed`)
   }
 
-  const cancel = () => {
-    setForm(EMPTY_LOCATION)
-    setQuery('')
-    setError('')
+  if (view === 'form') {
+    return (
+      <SetPage
+        title={editingId ? 'Edit Location' : 'Add Location'}
+        subtitle="Add test centers, pickup points, or office locations."
+        actions={
+          <button type="button" className="set-btn is-ghost" onClick={closeForm}>
+            ← Back
+          </button>
+        }
+      >
+        <Card title="Basic Information" subtitle="Identify the location and how to reach it.">
+          <Grid cols={3}>
+            <Field label="Name" required error={error && !form.name.trim() ? error : ''}>
+              <TextInput
+                value={form.name}
+                placeholder="e.g. Anna Nagar Branch"
+                onChange={(event) => {
+                  set('name', event.target.value)
+                  setError('')
+                }}
+              />
+            </Field>
+            <Field label="Code">
+              <TextInput value={form.code} placeholder="e.g. CHN-AN" onChange={(event) => set('code', event.target.value.toUpperCase())} />
+            </Field>
+            <Field label="Type" required>
+              <SelectInput value={form.type} options={LOCATION_TYPES} onChange={(event) => set('type', event.target.value)} />
+            </Field>
+            <Field label="Phone">
+              <div className="set-phone-row">
+                <SelectInput
+                  className="set-code-select"
+                  value={form.phoneCode}
+                  options={['+91', '+1', '+44', '+971', '+65', '+61']}
+                  onChange={(event) => set('phoneCode', event.target.value)}
+                />
+                <TextInput type="tel" value={form.phone} placeholder="98765 43210" onChange={(event) => set('phone', event.target.value)} />
+              </div>
+            </Field>
+            <Field label="Email" className="set-span-2">
+              <TextInput type="email" value={form.email} placeholder="branch@company.com" onChange={(event) => set('email', event.target.value)} />
+            </Field>
+          </Grid>
+        </Card>
+
+        <Card title="Address" subtitle="Where this location is physically situated.">
+          <div className="set-stack">
+            <Field label="Search address">
+              <div className="set-search-row">
+                <div className="set-address-input">
+                  <TextInput
+                    value={query}
+                    placeholder="Start typing your city or area..."
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+                    onChange={(event) => {
+                      setQuery(event.target.value)
+                      setShowSuggestions(true)
+                    }}
+                  />
+                  {showSuggestions && matches.length > 0 && (
+                    <ul className="set-suggestions">
+                      {matches.map((item) => (
+                        <li key={`${item.city}-${item.state}`}>
+                          <button
+                            type="button"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => {
+                              set('city', item.city)
+                              set('state', item.state)
+                              setQuery(`${item.city}, ${item.state}`)
+                              setShowSuggestions(false)
+                            }}
+                          >
+                            <strong>{item.city}</strong>
+                            <span>{item.state}, India</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <button type="button" className="set-btn is-ghost" onClick={detect}>
+                  <RefreshIcon size={15} /> Detect location
+                </button>
+              </div>
+            </Field>
+            <Grid cols={3}>
+              <Field label="Country">
+                <TextInput value={form.country} readOnly />
+              </Field>
+              <Field label="State">
+                <SelectInput value={form.state} placeholder="Select state" options={LOCATION_STATES} onChange={(event) => set('state', event.target.value)} />
+              </Field>
+              <Field label="City">
+                <TextInput value={form.city} placeholder="e.g. Chennai" onChange={(event) => set('city', event.target.value)} />
+              </Field>
+              <Field label="Area">
+                <TextInput value={form.area} placeholder="e.g. Anna Nagar" onChange={(event) => set('area', event.target.value)} />
+              </Field>
+              <Field label="PIN Code">
+                <TextInput value={form.pincode} placeholder="e.g. 600040" inputMode="numeric" onChange={(event) => set('pincode', event.target.value)} />
+              </Field>
+            </Grid>
+            <Field label="Street Address">
+              <TextArea rows={3} value={form.street} placeholder="Door no, building, street" onChange={(event) => set('street', event.target.value)} />
+            </Field>
+          </div>
+        </Card>
+
+        <Card title="Settings" subtitle="Display order and availability of this location.">
+          <Grid cols={3}>
+            <Field label="Sort Order">
+              <NumberInput value={form.sortOrder} onChange={(event) => set('sortOrder', Number(event.target.value))} />
+            </Field>
+            <div className="set-field set-check-align">
+              <Checkbox checked={form.active} onChange={(value) => set('active', value)} label="Active" />
+            </div>
+            <Field label="Notes" className="set-span-3">
+              <TextArea rows={3} value={form.notes} placeholder="Internal notes about this location" onChange={(event) => set('notes', event.target.value)} />
+            </Field>
+          </Grid>
+          <div className="set-form-actions is-end">
+            <button type="button" className="set-btn is-primary" onClick={saveLocation}>
+              <PlusIcon size={15} /> {editingId ? 'Save Changes' : 'Create Location'}
+            </button>
+            <button type="button" className="set-btn is-ghost" onClick={closeForm}>
+              Cancel
+            </button>
+          </div>
+        </Card>
+      </SetPage>
+    )
   }
 
   return (
     <SetPage
       title="Service Locations"
       subtitle="Branches, warehouses and service points your business operates from."
+      actions={
+        <>
+          <TutorialLink onClick={() => setTutorialOpen(true)} />
+          <button
+            type="button"
+            className={`set-btn is-ghost is-sm ${showFilters ? 'is-active' : ''}`}
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((prev) => !prev)}
+          >
+            <SlidersIcon size={15} /> Show Filters
+          </button>
+          <button type="button" className="set-btn is-primary" onClick={openCreate}>
+            <PlusIcon size={15} /> Add Location
+          </button>
+        </>
+      }
     >
-      <Card title="Basic Information" subtitle="Identify the location and how to reach it.">
-        <Grid cols={3}>
-          <Field label="Name" required error={error && !form.name.trim() ? error : ''}>
-            <TextInput
-              value={form.name}
-              placeholder="e.g. Anna Nagar Branch"
-              onChange={(event) => {
-                set('name', event.target.value)
-                setError('')
-              }}
-            />
-          </Field>
-          <Field label="Code">
-            <TextInput value={form.code} placeholder="e.g. CHN-AN" onChange={(event) => set('code', event.target.value.toUpperCase())} />
-          </Field>
-          <Field label="Type" required>
-            <SelectInput value={form.type} options={LOCATION_TYPES} onChange={(event) => set('type', event.target.value)} />
-          </Field>
-          <Field label="Phone">
-            <div className="set-phone-row">
-              <SelectInput
-                className="set-code-select"
-                value={form.phoneCode}
-                options={['+91', '+1', '+44', '+971', '+65', '+61']}
-                onChange={(event) => set('phoneCode', event.target.value)}
+      {showFilters && (
+        <Card>
+          <div className="set-filter-grid">
+            <Field label="Search">
+              <TextInput
+                value={filters.search}
+                placeholder="Search by name, code, city or phone..."
+                onChange={(event) => setFilter('search', event.target.value)}
               />
-              <TextInput type="tel" value={form.phone} placeholder="98765 43210" onChange={(event) => set('phone', event.target.value)} />
-            </div>
-          </Field>
-          <Field label="Email" className="set-span-2">
-            <TextInput type="email" value={form.email} placeholder="branch@company.com" onChange={(event) => set('email', event.target.value)} />
-          </Field>
-        </Grid>
-      </Card>
-
-      <Card title="Address" subtitle="Where this location is physically situated.">
-        <div className="set-stack">
-          <Field label="Search address">
-            <div className="set-search-row">
-              <div className="set-address-input">
-                <TextInput
-                  value={query}
-                  placeholder="Start typing your city or area..."
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-                  onChange={(event) => {
-                    setQuery(event.target.value)
-                    setShowSuggestions(true)
-                  }}
-                />
-                {showSuggestions && matches.length > 0 && (
-                  <ul className="set-suggestions">
-                    {matches.map((item) => (
-                      <li key={`${item.city}-${item.state}`}>
-                        <button
-                          type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            set('city', item.city)
-                            set('state', item.state)
-                            setQuery(`${item.city}, ${item.state}`)
-                            setShowSuggestions(false)
-                          }}
-                        >
-                          <strong>{item.city}</strong>
-                          <span>{item.state}, India</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <button type="button" className="set-btn is-ghost" onClick={detect}>
-                <RefreshIcon size={15} /> Detect location
+            </Field>
+            <Field label="Type">
+              <SelectInput
+                value={filters.type}
+                placeholder="All types"
+                options={LOCATION_TYPES}
+                onChange={(event) => setFilter('type', event.target.value)}
+              />
+            </Field>
+            <Field label="Status">
+              <SelectInput
+                value={filters.status}
+                placeholder="All statuses"
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'inactive', label: 'Inactive' },
+                ]}
+                onChange={(event) => setFilter('status', event.target.value)}
+              />
+            </Field>
+            <div className="set-filter-apply">
+              <button type="button" className="set-btn is-ghost is-sm" onClick={clearFilters} disabled={!hasFilters}>
+                Clear Filters
               </button>
             </div>
-          </Field>
-          <Grid cols={3}>
-            <Field label="Country">
-              <TextInput value={form.country} readOnly />
-            </Field>
-            <Field label="State">
-              <SelectInput value={form.state} placeholder="Select state" options={LOCATION_STATES} onChange={(event) => set('state', event.target.value)} />
-            </Field>
-            <Field label="City">
-              <TextInput value={form.city} placeholder="e.g. Chennai" onChange={(event) => set('city', event.target.value)} />
-            </Field>
-            <Field label="Area">
-              <TextInput value={form.area} placeholder="e.g. Anna Nagar" onChange={(event) => set('area', event.target.value)} />
-            </Field>
-            <Field label="PIN Code">
-              <TextInput value={form.pincode} placeholder="e.g. 600040" inputMode="numeric" onChange={(event) => set('pincode', event.target.value)} />
-            </Field>
-          </Grid>
-          <Field label="Street Address">
-            <TextArea rows={3} value={form.street} placeholder="Door no, building, street" onChange={(event) => set('street', event.target.value)} />
-          </Field>
-        </div>
-      </Card>
-
-      <Card title="Settings" subtitle="Display order and availability of this location.">
-        <Grid cols={3}>
-          <Field label="Sort Order">
-            <NumberInput value={form.sortOrder} onChange={(event) => set('sortOrder', Number(event.target.value))} />
-          </Field>
-          <div className="set-field set-check-align">
-            <Checkbox checked={form.active} onChange={(value) => set('active', value)} label="Active" />
           </div>
-          <Field label="Notes" className="set-span-3">
-            <TextArea rows={3} value={form.notes} placeholder="Internal notes about this location" onChange={(event) => set('notes', event.target.value)} />
-          </Field>
-        </Grid>
-        <div className="set-form-actions is-end">
-          <button type="button" className="set-btn is-primary" onClick={create}>
-            <PlusIcon size={15} /> Create Location
-          </button>
-          <button type="button" className="set-btn is-ghost" onClick={cancel}>
-            Cancel
-          </button>
-        </div>
-      </Card>
+        </Card>
+      )}
 
-      {locations.length > 0 && (
-        <Card title={`Saved Locations (${locations.length})`} subtitle="Locations available for invoices, dispatch and service." pad={false}>
+      {locations.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<MapPinIcon size={24} />}
+            title="No locations yet"
+            text="Add test centers, pickup points, or office locations."
+            action={
+              <button type="button" className="set-btn is-primary" onClick={openCreate}>
+                <PlusIcon size={15} /> Add First Location
+              </button>
+            }
+          />
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<SearchIcon size={22} />}
+            title="No locations found"
+            text="Try a different search or clear the filters."
+            action={
+              hasFilters ? (
+                <button type="button" className="set-btn is-ghost" onClick={clearFilters}>
+                  Clear Filters
+                </button>
+              ) : undefined
+            }
+          />
+        </Card>
+      ) : (
+        <Card
+          title={`Locations (${filtered.length})`}
+          subtitle="Locations available for invoices, dispatch and service."
+          pad={false}
+        >
           <div className="set-table-wrap">
             <table className="set-table">
               <thead>
@@ -1569,7 +1737,7 @@ export function ServiceLocations() {
                 </tr>
               </thead>
               <tbody>
-                {locations.map((loc) => (
+                {filtered.map((loc) => (
                   <tr key={loc.id}>
                     <td>
                       <div className="set-cell-main">
@@ -1585,22 +1753,14 @@ export function ServiceLocations() {
                       <div className="set-cell-sub">{loc.email || '—'}</div>
                     </td>
                     <td>
-                      <Badge tone={loc.active ? 'green' : 'neutral'}>{loc.active ? 'Active' : 'Inactive'}</Badge>
+                      <Badge tone={loc.active !== false ? 'green' : 'neutral'}>{loc.active !== false ? 'Active' : 'Inactive'}</Badge>
                     </td>
                     <td>
                       <div className="set-row-actions is-end">
-                        <button
-                          type="button"
-                          className="set-link"
-                          onClick={() => {
-                            setForm({ ...EMPTY_LOCATION, ...loc })
-                            setLocations(locations.filter((item) => item.id !== loc.id))
-                            window.scrollTo({ top: 0, behavior: 'smooth' })
-                          }}
-                        >
+                        <button type="button" className="set-link" onClick={() => openEdit(loc)}>
                           Edit
                         </button>
-                        <button type="button" className="set-link is-danger" onClick={() => setLocations(locations.filter((item) => item.id !== loc.id))}>
+                        <button type="button" className="set-link is-danger" onClick={() => remove(loc)}>
                           Delete
                         </button>
                       </div>
@@ -1612,6 +1772,28 @@ export function ServiceLocations() {
           </div>
         </Card>
       )}
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Service Locations Tutorial"
+        subtitle="Branches, warehouses and service points your business operates from."
+        steps={[
+          <>
+            <strong>Add a location.</strong> Press Add Location or Add First Location, fill in Basic Information, Address
+            and Settings, then press Create Location.
+          </>,
+          <>
+            <strong>Fill the address quickly.</strong> Search for a city or area in the address box, or use Detect
+            location, to fill State and City automatically.
+          </>,
+          <>
+            <strong>Find and update locations.</strong> Use Show Filters to search saved locations by name, code, type
+            or status, then edit or delete them from the list.
+          </>,
+        ]}
+        tip="Locations marked Active are available for invoices, dispatch and service; inactive ones stay hidden from selection."
+      />
     </SetPage>
   )
 }
@@ -1634,7 +1816,7 @@ const EMPTY_FILTERS = {
 function buildBaseline(company, user) {
   return {
     id: 'aud-baseline',
-    when: company?.createdAt || company?.created_at || new Date().toISOString(),
+    when: company?.createdAt || company?.created_at || '',
     userName: user?.fullName || user?.email || 'Owner',
     userEmail: user?.email || '',
     action: 'Created',
@@ -1645,16 +1827,41 @@ function buildBaseline(company, user) {
   }
 }
 
+function filterAuditEntries(entries, criteria) {
+  const q = criteria.search.trim().toLowerCase()
+  return entries.filter((entry) => {
+    if (!criteria.includeNoop && entry.changes?.length === 0) return false
+    if (criteria.recordType && entry.recordType !== criteria.recordType) return false
+    if (criteria.action && entry.action !== criteria.action) return false
+    if (criteria.user && (entry.userEmail || entry.userName) !== criteria.user) return false
+    if (criteria.field && !(entry.changes || []).some((change) => String(change).toLowerCase().includes(criteria.field.toLowerCase()))) return false
+    if (criteria.from && new Date(entry.when) < new Date(`${criteria.from}T00:00:00`)) return false
+    if (criteria.to && new Date(entry.when) > new Date(`${criteria.to}T23:59:59`)) return false
+    if (q) {
+      const hay = [entry.userName, entry.userEmail, entry.recordId, entry.recordType, entry.action, ...(entry.changes || [])]
+        .join(' ')
+        .toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}
+
 export function ChangeHistory() {
   const { companyId, company, user, toast } = useSettingsCtx()
   const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [applied, setApplied] = useState(EMPTY_FILTERS)
+  const [prevCompanyId, setPrevCompanyId] = useState(companyId)
   const [log, setLog] = useState(() => readAuditLog(companyId))
   const [viewing, setViewing] = useState(null)
   const [blockedOpen, setBlockedOpen] = useState(false)
 
-  useEffect(() => {
+  if (prevCompanyId !== companyId) {
+    setPrevCompanyId(companyId)
     setLog(readAuditLog(companyId))
+  }
+
+  useEffect(() => {
     const refresh = () => setLog(readAuditLog(companyId))
     window.addEventListener(CHANGE_EVENT, refresh)
     window.addEventListener('storage', refresh)
@@ -1680,25 +1887,7 @@ export function ChangeHistory() {
     return Array.from(map, ([value, label]) => ({ value, label }))
   }, [entries])
 
-  const filtered = useMemo(() => {
-    const q = applied.search.trim().toLowerCase()
-    return entries.filter((entry) => {
-      if (!applied.includeNoop && entry.changes?.length === 0) return false
-      if (applied.recordType && entry.recordType !== applied.recordType) return false
-      if (applied.action && entry.action !== applied.action) return false
-      if (applied.user && (entry.userEmail || entry.userName) !== applied.user) return false
-      if (applied.field && !(entry.changes || []).some((change) => String(change).toLowerCase().includes(applied.field.toLowerCase()))) return false
-      if (applied.from && new Date(entry.when) < new Date(`${applied.from}T00:00:00`)) return false
-      if (applied.to && new Date(entry.when) > new Date(`${applied.to}T23:59:59`)) return false
-      if (q) {
-        const hay = [entry.userName, entry.userEmail, entry.recordId, entry.recordType, entry.action, ...(entry.changes || [])]
-          .join(' ')
-          .toLowerCase()
-        if (!hay.includes(q)) return false
-      }
-      return true
-    })
-  }, [entries, applied])
+  const filtered = useMemo(() => filterAuditEntries(entries, applied), [entries, applied])
 
   const exportCsv = () => {
     const rows = [['When', 'User', 'Email', 'Action', 'Record Type', 'Record', 'Changes']]
@@ -1792,8 +1981,9 @@ export function ChangeHistory() {
               type="button"
               className="set-btn is-primary"
               onClick={() => {
+                const count = filterAuditEntries(entries, draft).length
                 setApplied(draft)
-                toast?.(`Filters applied — ${filtered.length} records shown`)
+                toast?.(`Filters applied — ${count} record${count === 1 ? '' : 's'} shown`)
               }}
             >
               Apply
@@ -1946,11 +2136,13 @@ const AI_SEED = {
 export function AiDrafts() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('aiDrafts', AI_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...AI_SEED, ...saved, roles: saved.roles || AI_ROLES }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...AI_SEED, ...saved, roles: saved.roles || AI_ROLES })
-  }, [saved])
+  }
 
   const toggleRole = (role, value) => {
     setDraft((prev) => ({
@@ -1996,13 +2188,13 @@ export function AiDrafts() {
           </div>
           <Grid cols={2}>
             <Field label="Up to this value — anything larger waits here for approval" hint="Drafts above this amount always need a manual approval on this page.">
-              <TextInput
-                type="number"
-                min="0"
-                prefix="₹"
-                value={draft.limit}
-                onChange={(event) => setDraft((prev) => ({ ...prev, limit: Number(event.target.value) }))}
-              />
+              <InputGroup prefix="₹">
+                <NumberInput
+                  min="0"
+                  value={draft.limit}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, limit: Number(event.target.value) }))}
+                />
+              </InputGroup>
             </Field>
           </Grid>
           <div className="set-form-actions">
