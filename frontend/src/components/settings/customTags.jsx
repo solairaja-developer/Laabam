@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Badge,
   Card,
@@ -280,16 +280,20 @@ function toKey(label) {
 export function CustomTagsSettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('customFields', CUSTOM_FIELD_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [fields, setFields] = useState(() => ({ ...CUSTOM_FIELD_SEED, ...saved }))
-  const [tab, setTab] = useState('products')
+  const [tab, setTab] = useState('employees')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_FIELD)
   const [error, setError] = useState('')
+  const [dragIndex, setDragIndex] = useState(null)
+  const [overIndex, setOverIndex] = useState(null)
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setFields({ ...CUSTOM_FIELD_SEED, ...saved })
-  }, [saved])
+  }
 
   const persist = (next) => {
     setFields(next)
@@ -362,6 +366,19 @@ export function CustomTagsSettings() {
     commit(next)
   }
 
+  const reorder = (from, to) => {
+    if (from === null || to === null || from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return
+    const next = [...list]
+    const [moved] = next.splice(from, 1)
+    next.splice(to, 0, moved)
+    commit(next)
+  }
+
+  const endDrag = () => {
+    setDragIndex(null)
+    setOverIndex(null)
+  }
+
   const toggleActive = (id, value) => {
     commit(list.map((field) => (field.id === id ? { ...field, active: value } : field)))
   }
@@ -420,10 +437,35 @@ export function CustomTagsSettings() {
               </thead>
               <tbody>
                 {list.map((field, index) => (
-                  <tr key={field.id}>
+                  <tr
+                    key={field.id}
+                    className={`${dragIndex === index ? 'is-dragging' : ''} ${overIndex === index && dragIndex !== index ? 'is-drag-over' : ''}`}
+                    onDragOver={(event) => {
+                      if (dragIndex === null) return
+                      event.preventDefault()
+                      event.dataTransfer.dropEffect = 'move'
+                      if (overIndex !== index) setOverIndex(index)
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault()
+                      const from = dragIndex ?? Number(event.dataTransfer.getData('text/plain'))
+                      if (!Number.isNaN(from)) reorder(from, index)
+                      endDrag()
+                    }}
+                  >
                     <td>
                       <div className="set-reorder">
-                        <span className="set-grip" title="Drag to reorder">
+                        <span
+                          className="set-grip"
+                          title="Drag to reorder"
+                          draggable
+                          onDragStart={(event) => {
+                            setDragIndex(index)
+                            event.dataTransfer.effectAllowed = 'move'
+                            event.dataTransfer.setData('text/plain', String(index))
+                          }}
+                          onDragEnd={endDrag}
+                        >
                           <GripIcon size={16} />
                         </span>
                         <IconButton label="Move up" onClick={() => move(index, -1)} disabled={index === 0}>

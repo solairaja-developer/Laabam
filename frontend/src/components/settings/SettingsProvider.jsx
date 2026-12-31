@@ -6,15 +6,31 @@ import {
   TEAM_KEYS,
   auditKey,
   humanizeSettingKey,
+  hydrateSettings,
 } from './store.js'
 
-export default function SettingsProvider({ companyId, company, user, toast, children }) {
+export default function SettingsProvider({
+  companyId,
+  company,
+  user,
+  toast,
+  onCompanyUpdated,
+  children,
+}) {
   const value = useMemo(
-    () => ({ companyId, company, user, toast }),
-    [companyId, company, user, toast],
+    () => ({ companyId, company, user, toast, onCompanyUpdated }),
+    [companyId, company, user, toast, onCompanyUpdated],
   )
   const userName = user?.fullName || user?.email || 'Owner'
   const userEmail = user?.email || ''
+
+  // Load the company's saved settings from SQL Server whenever the Settings module opens.
+  useEffect(() => {
+    if (!companyId) return
+    hydrateSettings(companyId).catch((err) => {
+      console.warn('[settings] could not load saved settings from the server:', err?.message || err)
+    })
+  }, [companyId])
 
   // Every saved setting is appended to the company's change history.
   useEffect(() => {

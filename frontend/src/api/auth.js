@@ -96,4 +96,16 @@ export const authApi = {
 export const companyApi = {
   list: (token) => request('/company', { token }),
   create: (payload, token) => request('/company', { method: 'POST', body: payload, token }),
+  update: (id, payload, token) => request(`/company/${id}`, { method: 'PUT', body: payload, token }),
+}
+
+export const settingsApi = {
+  get: (companyId, token) => request(`/company/${companyId}/settings`, { token }),
+  saveKey: (companyId, key, value, token) =>
+    request(`/company/${companyId}/settings/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body: { value },
+      token,
+    }),
+  clear: (companyId, token) => request(`/company/${companyId}/settings`, { method: 'DELETE', token }),
 }

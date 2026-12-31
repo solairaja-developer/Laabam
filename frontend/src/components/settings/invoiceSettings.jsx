@@ -511,11 +511,13 @@ function ColumnToggleGrid({ columns, values, onChange }) {
 function InvoiceSettingsTab() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('invoiceSettings', INVOICE_SETTINGS_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...INVOICE_SETTINGS_SEED, ...saved }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...INVOICE_SETTINGS_SEED, ...saved })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
@@ -1094,12 +1096,14 @@ const QUICK_TEMPLATES = [
 function NotesTermsTab() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('notesTerms', NOTES_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...NOTES_SEED, ...saved, perDoc: { ...(saved.perDoc || {}) } }))
   const [docTab, setDocTab] = useState('Invoice')
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...NOTES_SEED, ...saved, perDoc: { ...(saved.perDoc || {}) } })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 

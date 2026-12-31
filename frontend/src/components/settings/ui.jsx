@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSettingsCtx } from './store.js'
-import { CheckIcon, SearchIcon, StarIcon, XIcon } from '../icons.jsx'
+import { CheckIcon, PlayCircleIcon, SearchIcon, StarIcon, XIcon } from '../icons.jsx'
 
 /* ============================================================
    Inline icons
@@ -567,7 +567,7 @@ export function Accordion({
    Modal
    ============================================================ */
 
-export function Modal({ open, onClose, title, subtitle, size = 'md', footer, children }) {
+export function Modal({ open, onClose, title, subtitle, size = 'md', footer, children, className = '' }) {
   const panelRef = useRef(null)
   useEffect(() => {
     if (!open) return undefined
@@ -591,7 +591,7 @@ export function Modal({ open, onClose, title, subtitle, size = 'md', footer, chi
         if (event.target === event.currentTarget) onClose?.()
       }}
     >
-      <div className={`set-modal is-${size}`} role="dialog" aria-modal="true" aria-label={title} ref={panelRef}>
+      <div className={`set-modal is-${size} ${className}`} role="dialog" aria-modal="true" aria-label={title} ref={panelRef}>
         <header className="set-modal-head">
           <div>
             <h3>{title}</h3>
@@ -606,6 +606,47 @@ export function Modal({ open, onClose, title, subtitle, size = 'md', footer, chi
       </div>
     </div>,
     document.body,
+  )
+}
+
+export function TutorialLink({ onClick }) {
+  return (
+    <button type="button" className="set-link set-tutorial-link" onClick={onClick}>
+      <PlayCircleIcon size={16} /> Watch Tutorial
+    </button>
+  )
+}
+
+export function TutorialModal({ open, onClose, title = 'Watch Tutorial', subtitle, steps = [], tip, children }) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      subtitle={subtitle}
+      size="sm"
+      footer={
+        <button type="button" className="set-btn is-primary" onClick={onClose}>
+          Got it
+        </button>
+      }
+    >
+      <div className="set-stack">
+        {steps.length > 0 && (
+          <ol className="set-tutorial-steps">
+            {steps.map((step, index) => (
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
+        )}
+        {tip && (
+          <InfoBanner tone="tip">
+            <p>{tip}</p>
+          </InfoBanner>
+        )}
+        {children}
+      </div>
+    </Modal>
   )
 }
 

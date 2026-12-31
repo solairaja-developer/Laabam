@@ -10,6 +10,7 @@ import {
   Grid,
   IconButton,
   InfoBanner,
+  InputGroup,
   Modal,
   NumberInput,
   SelectInput,
@@ -22,6 +23,8 @@ import {
   TextArea,
   TextInput,
   Toggle,
+  TutorialLink,
+  TutorialModal,
 } from './ui.jsx'
 import {
   CHANGE_EVENT,
@@ -37,10 +40,14 @@ import {
   CheckCircleIcon,
   ClockIcon,
   DownloadIcon,
+  GripIcon,
+  MapPinIcon,
+  PlayCircleIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
   ShieldIcon,
+  SlidersIcon,
 } from '../icons.jsx'
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
@@ -49,50 +56,318 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
    B. Currency Settings
    ============================================================ */
 
+// Full 151-currency catalogue in the agreed display order. Only the base currency (INR) is
+// enabled out of the box; every other row can be switched on from Currency Settings.
+const CURRENCY_CATALOG = [
+  ['INR', '₹', 'Indian Rupee'],
+  ['EUR', '€', 'Euro'],
+  ['AUD', 'A$', 'Australian Dollar'],
+  ['MYR', 'RM', 'Malaysian Ringgit'],
+  ['SGD', 'S$', 'Singapore Dollar'],
+  ['USD', 'US$', 'US Dollar'],
+  ['GBP', '£', 'British Pound'],
+  ['CAD', 'C$', 'Canadian Dollar'],
+  ['NZD', 'NZ$', 'New Zealand Dollar'],
+  ['AED', 'د.إ', 'UAE Dirham'],
+  ['SAR', '﷼', 'Saudi Riyal'],
+  ['QAR', '﷼', 'Qatari Riyal'],
+  ['HKD', 'HK$', 'Hong Kong Dollar'],
+  ['CNY', '¥', 'Chinese Yuan'],
+  ['CHF', 'CHF', 'Swiss Franc'],
+  ['ZAR', 'R', 'South African Rand'],
+  ['THB', '฿', 'Thai Baht'],
+  ['PHP', '₱', 'Philippine Peso'],
+  ['IDR', 'Rp', 'Indonesian Rupiah'],
+  ['SEK', 'kr', 'Swedish Krona'],
+  ['NOK', 'kr', 'Norwegian Krone'],
+  ['DKK', 'kr', 'Danish Krone'],
+  ['MXN', '$', 'Mexican Peso'],
+  ['BRL', 'R$', 'Brazilian Real'],
+  ['TRY', '₺', 'Turkish Lira'],
+  ['RUB', '₽', 'Russian Ruble'],
+  ['PLN', 'zł', 'Polish Zloty'],
+  ['LKR', 'Rs', 'Sri Lankan Rupee'],
+  ['PKR', '₨', 'Pakistani Rupee'],
+  ['BDT', '৳', 'Bangladeshi Taka'],
+  ['NPR', 'रू', 'Nepalese Rupee'],
+  ['EGP', '£', 'Egyptian Pound'],
+  ['NGN', '₦', 'Nigerian Naira'],
+  ['KES', 'KSh', 'Kenyan Shilling'],
+  ['JPY', '¥', 'Japanese Yen'],
+  ['KRW', '₩', 'South Korean Won'],
+  ['VND', '₫', 'Vietnamese Dong'],
+  ['CLP', '$', 'Chilean Peso'],
+  ['ISK', 'kr', 'Icelandic Krona'],
+  ['XAF', 'FCFA', 'Central African CFA Franc'],
+  ['XOF', 'CFA', 'West African CFA Franc'],
+  ['XPF', '₣', 'CFP Franc'],
+  ['RWF', 'FRw', 'Rwandan Franc'],
+  ['UGX', 'USh', 'Ugandan Shilling'],
+  ['KWD', 'د.ك', 'Kuwaiti Dinar'],
+  ['BHD', '.د.ب', 'Bahraini Dinar'],
+  ['OMR', '﷼', 'Omani Rial'],
+  ['JOD', 'د.ا', 'Jordanian Dinar'],
+  ['IQD', 'ع.د', 'Iraqi Dinar'],
+  ['LYD', 'ل.د', 'Libyan Dinar'],
+  ['TND', 'د.ت', 'Tunisian Dinar'],
+  ['AOA', 'Kz', 'Angolan Kwanza'],
+  ['BIF', 'FBu', 'Burundian Franc'],
+  ['BWP', 'P', 'Botswana Pula'],
+  ['CDF', 'FC', 'Congolese Franc'],
+  ['CVE', 'Esc', 'Cape Verdean Escudo'],
+  ['DJF', 'Fdj', 'Djiboutian Franc'],
+  ['DZD', 'د.ج', 'Algerian Dinar'],
+  ['ERN', 'Nfk', 'Eritrean Nakfa'],
+  ['ETB', 'Br', 'Ethiopian Birr'],
+  ['GHS', 'GH₵', 'Ghanaian Cedi'],
+  ['GMD', 'D', 'Gambian Dalasi'],
+  ['GNF', 'FG', 'Guinean Franc'],
+  ['KMF', 'CF', 'Comorian Franc'],
+  ['LRD', 'L$', 'Liberian Dollar'],
+  ['LSL', 'L', 'Lesotho Loti'],
+  ['MAD', 'د.م.', 'Moroccan Dirham'],
+  ['MGA', 'Ar', 'Malagasy Ariary'],
+  ['MRU', 'UM', 'Mauritanian Ouguiya'],
+  ['MUR', 'Rs', 'Mauritian Rupee'],
+  ['MWK', 'MK', 'Malawian Kwacha'],
+  ['MZN', 'MT', 'Mozambican Metical'],
+  ['NAD', 'N$', 'Namibian Dollar'],
+  ['SCR', 'SR', 'Seychellois Rupee'],
+  ['SDG', 'ج.س.', 'Sudanese Pound'],
+  ['SHP', 'SH£', 'Saint Helena Pound'],
+  ['SLE', 'Le', 'Sierra Leonean Leone'],
+  ['SOS', 'Sh.So.', 'Somali Shilling'],
+  ['SSP', 'SSP', 'South Sudanese Pound'],
+  ['STN', 'Db', 'São Tomé and Príncipe Dobra'],
+  ['SZL', 'E', 'Swazi Lilangeni'],
+  ['TZS', 'TSh', 'Tanzanian Shilling'],
+  ['ZMW', 'ZK', 'Zambian Kwacha'],
+  ['ZWG', 'ZiG', 'Zimbabwe Gold'],
+  ['AFN', '؋', 'Afghan Afghani'],
+  ['ALL', 'Lek', 'Albanian Lek'],
+  ['AMD', '֏', 'Armenian Dram'],
+  ['ARS', 'AR$', 'Argentine Peso'],
+  ['AWG', 'Afl.', 'Aruban Florin'],
+  ['AZN', '₼', 'Azerbaijani Manat'],
+  ['BAM', 'KM', 'Bosnia-Herzegovina Convertible Mark'],
+  ['BBD', 'BB$', 'Barbadian Dollar'],
+  ['BMD', 'BM$', 'Bermudan Dollar'],
+  ['BND', 'BN$', 'Brunei Dollar'],
+  ['BOB', 'Bs', 'Bolivian Boliviano'],
+  ['BSD', 'BS$', 'Bahamian Dollar'],
+  ['BTN', 'Nu.', 'Bhutanese Ngultrum'],
+  ['BYN', 'Br', 'Belarusian Ruble'],
+  ['BZD', 'BZ$', 'Belize Dollar'],
+  ['COP', 'CO$', 'Colombian Peso'],
+  ['CRC', '₡', 'Costa Rican Colón'],
+  ['CUP', 'CU$', 'Cuban Peso'],
+  ['CZK', 'Kč', 'Czech Koruna'],
+  ['DOP', 'DO$', 'Dominican Peso'],
+  ['FJD', 'FJ$', 'Fijian Dollar'],
+  ['FKP', 'FK£', 'Falkland Islands Pound'],
+  ['GEL', '₾', 'Georgian Lari'],
+  ['GIP', 'GI£', 'Gibraltar Pound'],
+  ['GTQ', 'Q', 'Guatemalan Quetzal'],
+  ['GYD', 'GY$', 'Guyanaese Dollar'],
+  ['HNL', 'L', 'Honduran Lempira'],
+  ['HTG', 'G', 'Haitian Gourde'],
+  ['HUF', 'Ft', 'Hungarian Forint'],
+  ['ILS', '₪', 'Israeli New Shekel'],
+  ['IRR', '﷼', 'Iranian Rial'],
+  ['JMD', 'JM$', 'Jamaican Dollar'],
+  ['KGS', '⃀', 'Kyrgystani Som'],
+  ['KHR', '៛', 'Cambodian Riel'],
+  ['KYD', 'KY$', 'Cayman Islands Dollar'],
+  ['KZT', '₸', 'Kazakhstani Tenge'],
+  ['LAK', '₭', 'Laotian Kip'],
+  ['LBP', 'L£', 'Lebanese Pound'],
+  ['MDL', 'L', 'Moldovan Leu'],
+  ['MKD', 'ден', 'Macedonian Denar'],
+  ['MMK', 'K', 'Myanmar Kyat'],
+  ['MNT', '₮', 'Mongolian Tugrik'],
+  ['MOP', 'MOP$', 'Macanese Pataca'],
+  ['MVR', 'Rf', 'Maldivian Rufiyaa'],
+  ['NIO', 'NIO', 'Nicaraguan Córdoba'],
+  ['PEN', 'S/', 'Peruvian Sol'],
+  ['PGK', 'K', 'Papua New Guinean Kina'],
+  ['PYG', '₲', 'Paraguayan Guarani'],
+  ['RON', 'lei', 'Romanian Leu'],
+  ['RSD', 'din.', 'Serbian Dinar'],
+  ['SBD', 'SB$', 'Solomon Islands Dollar'],
+  ['SRD', 'SR$', 'Surinamese Dollar'],
+  ['SYP', 'S£', 'Syrian Pound'],
+  ['TJS', 'SM', 'Tajikistani Somoni'],
+  ['TMT', 'm', 'Turkmenistani Manat'],
+  ['TOP', 'T$', 'Tongan Paʻanga'],
+  ['TTD', 'TT$', 'Trinidad & Tobago Dollar'],
+  ['TWD', 'NT$', 'New Taiwan Dollar'],
+  ['UAH', '₴', 'Ukrainian Hryvnia'],
+  ['UYU', 'UY$', 'Uruguayan Peso'],
+  ['UZS', 'UZS', 'Uzbekistani Som'],
+  ['VES', 'Bs.', 'Venezuelan Bolívar'],
+  ['VUV', 'VT', 'Vanuatu Vatu'],
+  ['WST', 'WS$', 'Samoan Tala'],
+  ['XCD', 'EC$', 'East Caribbean Dollar'],
+  ['XCG', 'Cg.', 'Caribbean guilder'],
+  ['YER', '﷼', 'Yemeni Rial'],
+].map(([code, symbol, name]) => ({ code, symbol, name }))
+
 const CURRENCY_SEED = {
   base: 'INR',
-  rows: [
-    { code: 'INR', symbol: '₹', name: 'Indian Rupee', selected: true, enabled: true },
-    { code: 'USD', symbol: '$', name: 'US Dollar', selected: true, enabled: true },
-    { code: 'EUR', symbol: '€', name: 'Euro', selected: true, enabled: false },
-    { code: 'GBP', symbol: '£', name: 'British Pound', selected: true, enabled: false },
-    { code: 'AED', symbol: 'د.إ', name: 'UAE Dirham', selected: false, enabled: false },
-    { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar', selected: false, enabled: false },
-    { code: 'AUD', symbol: 'A$', name: 'Australian Dollar', selected: false, enabled: false },
-    { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar', selected: false, enabled: false },
-    { code: 'JPY', symbol: '¥', name: 'Japanese Yen', selected: false, enabled: false },
-  ],
+  rows: CURRENCY_CATALOG.map((row) => ({
+    ...row,
+    selected: row.code === 'INR',
+    enabled: row.code === 'INR',
+  })),
+}
+
+const CURRENCY_BY_CODE = Object.fromEntries(CURRENCY_CATALOG.map((row) => [row.code, row]))
+
+// Keeps saved data in step with the catalogue: previously saved rows keep their order and
+// enabled state, unknown/retired codes are dropped, and any catalogue currency not present in
+// the saved draft is appended in catalogue order. The base currency is always enabled.
+function normalizeCurrencyDraft(value) {
+  const source = value && typeof value === 'object' ? clone(value) : {}
+  const savedRows = Array.isArray(source.rows) ? source.rows : []
+  const rows = []
+  const seen = new Set()
+
+  savedRows.forEach((row) => {
+    const code = String(row?.code || '').toUpperCase()
+    const catalog = CURRENCY_BY_CODE[code]
+    if (!catalog || seen.has(code)) return
+    seen.add(code)
+    rows.push({
+      code: catalog.code,
+      symbol: catalog.symbol,
+      name: catalog.name,
+      enabled: row.enabled !== undefined ? Boolean(row.enabled) : Boolean(row.selected),
+    })
+  })
+
+  CURRENCY_CATALOG.forEach((catalog) => {
+    if (seen.has(catalog.code)) return
+    rows.push({ ...catalog, enabled: false })
+  })
+
+  const codes = new Set(rows.map((row) => row.code))
+  const requestedBase = String(source.base || CURRENCY_SEED.base).toUpperCase()
+  const base = codes.has(requestedBase) ? requestedBase : CURRENCY_SEED.base
+  return {
+    base,
+    rows: rows.map((row) => {
+      const isBase = row.code === base
+      const enabled = isBase ? true : Boolean(row.enabled)
+      return { ...row, enabled, selected: enabled }
+    }),
+  }
 }
 
 export function CurrencySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('currencies', CURRENCY_SEED)
-  const [draft, setDraft] = useState(() => clone({ ...CURRENCY_SEED, ...saved }))
+  const [prevSaved, setPrevSaved] = useState(saved)
+  const [draft, setDraft] = useState(() => normalizeCurrencyDraft(saved))
+  const [draggedCode, setDraggedCode] = useState('')
+  const [dragOverCode, setDragOverCode] = useState('')
 
-  useEffect(() => {
-    setDraft(clone({ ...CURRENCY_SEED, ...saved }))
-  }, [saved])
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
+    setDraft(normalizeCurrencyDraft(saved))
+  }
 
   const baseRow = draft.rows.find((row) => row.code === draft.base)
 
   const setBase = (code) => {
-    setDraft((prev) => ({
-      ...prev,
-      base: code,
-      rows: prev.rows.map((row) => (row.code === code ? { ...row, selected: true, enabled: true } : row)),
-    }))
+    setDraft((prev) =>
+      normalizeCurrencyDraft({
+        ...prev,
+        base: code,
+        rows: prev.rows.map((row) => (row.code === code ? { ...row, selected: true, enabled: true } : row)),
+      }),
+    )
   }
 
   const patchRow = (code, patch) => {
-    setDraft((prev) => ({
-      ...prev,
-      rows: prev.rows.map((row) => (row.code === code ? { ...row, ...patch } : row)),
-    }))
+    setDraft((prev) =>
+      normalizeCurrencyDraft({
+        ...prev,
+        rows: prev.rows.map((row) => (row.code === code ? { ...row, ...patch } : row)),
+      }),
+    )
   }
 
-  const save = () => {
-    setSaved(draft)
-    toast?.('Currency settings saved')
+  const moveRow = (code, toIndex) => {
+    setDraft((prev) => {
+      const fromIndex = prev.rows.findIndex((row) => row.code === code)
+      if (fromIndex < 0 || toIndex < 0 || toIndex >= prev.rows.length || fromIndex === toIndex) return prev
+      const rows = [...prev.rows]
+      const [moved] = rows.splice(fromIndex, 1)
+      rows.splice(toIndex, 0, moved)
+      return { ...prev, rows }
+    })
+  }
+
+  const reorderByDrop = (targetCode) => {
+    const code = draggedCode
+    setDraggedCode('')
+    setDragOverCode('')
+    if (!code || code === targetCode) return
+    setDraft((prev) => {
+      const fromIndex = prev.rows.findIndex((row) => row.code === code)
+      const toIndex = prev.rows.findIndex((row) => row.code === targetCode)
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return prev
+      const rows = [...prev.rows]
+      const [moved] = rows.splice(fromIndex, 1)
+      rows.splice(toIndex, 0, moved)
+      return { ...prev, rows }
+    })
+  }
+
+  const onHandleKeyDown = (event, index) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    const target = event.key === 'ArrowUp' ? index - 1 : index + 1
+    if (target < 0 || target >= draft.rows.length) return
+    moveRow(draft.rows[index].code, target)
+  }
+
+  const dragProps = (row) => ({
+    draggable: true,
+    onDragStart: (event) => {
+      setDraggedCode(row.code)
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/plain', row.code)
+    },
+    onDragOver: (event) => {
+      if (!draggedCode) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (row.code === draggedCode) {
+        if (dragOverCode) setDragOverCode('')
+        return
+      }
+      if (dragOverCode !== row.code) setDragOverCode(row.code)
+    },
+    onDrop: (event) => {
+      event.preventDefault()
+      reorderByDrop(row.code)
+    },
+    onDragEnd: () => {
+      setDraggedCode('')
+      setDragOverCode('')
+    },
+  })
+
+  const save = async () => {
+    const next = normalizeCurrencyDraft(draft)
+    setDraft(next)
+    const synced = await setSaved(next)
+    toast?.(
+      synced
+        ? 'Currency settings saved'
+        : 'Currency settings could not sync to the server — saved on this device only',
+    )
   }
 
   return (
@@ -126,30 +401,47 @@ export function CurrencySettings() {
         </Grid>
       </Card>
 
-      <Card title="Enabled Currencies" subtitle="Tick the currencies you want to use on invoices and payments." pad={false}>
+      <Card
+        title="Enabled Currencies"
+        subtitle="Drag the handle to reorder the list. Use the switch to enable a currency on invoices and payments."
+        pad={false}
+      >
         <div className="set-currency-list">
-          {draft.rows.map((row) => {
+          {draft.rows.map((row, index) => {
             const isBase = row.code === draft.base
+            const rowClass = [
+              'set-currency-row',
+              row.enabled ? 'is-enabled' : '',
+              draggedCode === row.code ? 'is-dragging' : '',
+              dragOverCode === row.code && draggedCode !== row.code ? 'is-drag-over' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
             return (
-              <div key={row.code} className={`set-currency-row ${row.enabled ? 'is-enabled' : ''}`}>
-                <Checkbox
-                  checked={row.selected}
-                  disabled={isBase}
-                  onChange={(value) => patchRow(row.code, { selected: value })}
-                  label=""
-                />
-                <div className="set-currency-code">
-                  <strong>{row.code}</strong>
-                  <span>{row.symbol}</span>
-                </div>
+              <div key={row.code} className={rowClass} {...dragProps(row)}>
+                <button
+                  type="button"
+                  className="set-drag-handle"
+                  aria-label={`Reorder ${row.code}`}
+                  title="Drag to reorder, or focus and press the Up / Down arrow keys"
+                  onKeyDown={(event) => onHandleKeyDown(event, index)}
+                >
+                  <GripIcon size={16} />
+                </button>
+                <span className="set-currency-ord">{index + 1}</span>
+                <span className="set-currency-sym" aria-hidden="true">
+                  {row.symbol}
+                </span>
                 <div className="set-currency-name">
-                  {row.name}
+                  <strong>{row.code}</strong>
+                  <span className="set-currency-sep">—</span>
+                  <span>{row.name}</span>
                   {isBase && <Badge tone="cyan">Default</Badge>}
                 </div>
                 <Toggle
                   checked={row.enabled || isBase}
                   disabled={isBase}
-                  onChange={(value) => patchRow(row.code, { enabled: value, selected: value ? true : row.selected })}
+                  onChange={(value) => patchRow(row.code, { enabled: value, selected: value })}
                   label={`Enable ${row.code}`}
                 />
               </div>
@@ -183,17 +475,23 @@ const PAYROLL_SEED = {
 export function PayrollSettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('payroll', PAYROLL_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...PAYROLL_SEED, ...saved }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...PAYROLL_SEED, ...saved })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
-  const save = () => {
-    setSaved(draft)
-    toast?.('Payroll settings saved')
+  const save = async () => {
+    const synced = await setSaved(draft)
+    toast?.(
+      synced
+        ? 'Payroll settings saved'
+        : 'Payroll settings could not sync to the server — saved on this device only',
+    )
   }
 
   return (
@@ -289,7 +587,9 @@ export function PayrollSettings() {
       <Card title="Late arrival penalty" subtitle="Applied when an employee arrives late more often than allowed.">
         <Grid cols={2}>
           <Field label="Amount per late day">
-            <NumberInput min="0" prefix="₹" value={draft.lateAmount} onChange={(event) => set('lateAmount', Number(event.target.value))} />
+            <InputGroup prefix="₹">
+              <NumberInput min="0" value={draft.lateAmount} onChange={(event) => set('lateAmount', Number(event.target.value))} />
+            </InputGroup>
           </Field>
           <Field label="Free late days each month">
             <NumberInput min="0" value={draft.freeLateDays} onChange={(event) => set('freeLateDays', Number(event.target.value))} />
@@ -302,6 +602,7 @@ export function PayrollSettings() {
           checked={draft.recoverAdvance}
           onChange={(value) => set('recoverAdvance', value)}
           label="Recover each advance from the salary of the month it was given"
+          hint="Record Payment and Run Payroll list and fill in only the advances given in the salary month, and instalment advances. An advance from an earlier month that is still owed is not filled in: type a larger amount to recover it. Off: every advance still owed is offered, oldest first."
         />
       </Card>
 
@@ -310,6 +611,7 @@ export function PayrollSettings() {
           checked={draft.emailPayslip}
           onChange={(value) => set('emailPayslip', value)}
           label="Email the payslip to the employee when a salary is marked Paid"
+          hint="Within a few minutes of a salary becoming Paid, the employee gets an email with the net pay, gross, deductions, payment date, mode and reference, and the payslip attached, sent to the email address on their employee record. Each salary is emailed once. Salaries already Paid when you switch this on are not emailed."
         />
       </Card>
 
@@ -332,7 +634,7 @@ export function PayrollSettings() {
 const PAYMENT_TERMS_SEED = [
   { id: 'pt-advance', name: 'Advance Payment', description: 'Paid in full before the work begins.', type: 'days', value: 0, isDefault: false, active: true },
   { id: 'pt-immediate', name: 'Immediately Due', description: 'Payment is due as soon as the invoice is raised.', type: 'days', value: 0, isDefault: false, active: true },
-  { id: 'pt-cod', name: 'COD', description: 'Cash on delivery.', type: 'custom', rule: 'Due immediately', value: 0, isDefault: false, active: true },
+  { id: 'pt-cod', name: 'COD', description: 'Cash on delivery.', type: 'days', value: 0, isDefault: false, active: true },
   { id: 'pt-net7', name: 'NET 7', description: 'Due within 7 days of the invoice date.', type: 'days', value: 7, isDefault: false, active: true },
   { id: 'pt-net14', name: 'NET 14', description: 'Due within 14 days of the invoice date.', type: 'days', value: 14, isDefault: false, active: true },
   { id: 'pt-net30', name: 'NET 30', description: 'Standard 30 day credit period.', type: 'days', value: 30, isDefault: true, active: true },
@@ -376,11 +678,20 @@ function QuickList({ title, subtitle, items, onChange, placeholder, labelKey = '
   const add = () => {
     const value = text.trim()
     if (!value) return
-    onChange([...items, { id: uid('item'), [labelKey]: value, isDefault: items.length === 0 }])
+    const hasDefault = items.some((item) => item.isDefault)
+    onChange([...items, { id: uid('item'), [labelKey]: value, isDefault: !hasDefault }])
     setText('')
   }
 
   const makeDefault = (id) => onChange(items.map((item) => ({ ...item, isDefault: item.id === id })))
+
+  const remove = (id) => {
+    const next = items.filter((item) => item.id !== id)
+    if (items.find((item) => item.id === id)?.isDefault && next.length > 0) {
+      next[0] = { ...next[0], isDefault: true }
+    }
+    onChange(next)
+  }
 
   const saveEdit = (id) => {
     const value = editText.trim()
@@ -434,11 +745,7 @@ function QuickList({ title, subtitle, items, onChange, placeholder, labelKey = '
                 >
                   Edit
                 </button>
-                <button
-                  type="button"
-                  className="set-link is-danger"
-                  onClick={() => onChange(items.filter((row) => row.id !== item.id))}
-                >
+                <button type="button" className="set-link is-danger" onClick={() => remove(item.id)}>
                   Delete
                 </button>
               </div>
@@ -453,9 +760,9 @@ function QuickList({ title, subtitle, items, onChange, placeholder, labelKey = '
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), add())}
         />
-        <button type="button" className="set-btn is-soft" onClick={add} aria-label={addLabel} title={addLabel}>
-          <PlusIcon size={16} /> Add
-        </button>
+        <IconButton label={addLabel} onClick={add} className="set-quick-add-btn">
+          <PlusIcon size={16} />
+        </IconButton>
       </div>
     </Card>
   )
@@ -512,11 +819,6 @@ export function PaymentDeliveryTerms() {
     toast?.(editingId ? 'Payment term updated' : `${record.name} added`)
   }
 
-  const makeDefault = (id) => {
-    setTerms(terms.map((term) => ({ ...term, isDefault: term.id === id })))
-    toast?.('Default payment term updated')
-  }
-
   const removeTerm = (id) => {
     const next = terms.filter((term) => term.id !== id)
     if (terms.find((term) => term.id === id)?.isDefault && next.length > 0) next[0] = { ...next[0], isDefault: true }
@@ -556,13 +858,13 @@ export function PaymentDeliveryTerms() {
                   <td>{paymentRule(term)}</td>
                   <td>
                     {term.isDefault ? (
-                      <span className="set-default-mark">
-                        <CheckCircleFilledIcon size={17} /> Default
+                      <span className="set-default-mark" title="Default payment term" aria-label="Default payment term">
+                        <CheckCircleFilledIcon size={17} />
                       </span>
                     ) : (
-                      <button type="button" className="set-link is-muted" onClick={() => makeDefault(term.id)}>
-                        Make default
-                      </button>
+                      <span className="set-dash" aria-label="Not default">
+                        —
+                      </span>
                     )}
                   </td>
                   <td>
@@ -751,6 +1053,7 @@ export function Troubleshoot() {
               <Accordion
                 key={check.key}
                 title={check.title}
+                subtitle={check.desc}
                 open={open}
                 onToggle={(next) => setOpenKey(next ? check.key : '')}
                 right={
@@ -759,7 +1062,6 @@ export function Troubleshoot() {
                   </span>
                 }
               >
-                <p className="set-para">{check.desc}</p>
                 <div className="set-check-result">
                   <CheckCircleIcon size={16} /> No problems found — all records checked are healthy.
                 </div>
@@ -889,14 +1191,17 @@ const TERMINOLOGY_PRESETS = [
 export function TerminologySettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('terminology', { preset: 'generic', values: TERMINOLOGY_DEFAULTS })
+  const [prevSaved, setPrevSaved] = useState(saved)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [draft, setDraft] = useState(() => ({
     preset: saved.preset || 'generic',
     values: clone({ ...TERMINOLOGY_DEFAULTS, ...saved.values }),
   }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ preset: saved.preset || 'generic', values: clone({ ...TERMINOLOGY_DEFAULTS, ...saved.values }) })
-  }, [saved])
+  }
 
   const applyPreset = (preset) => {
     setDraft({ preset: preset.id, values: clone(preset.values) })
@@ -915,12 +1220,16 @@ export function TerminologySettings() {
     toast?.('Terminology reset to generic defaults — save to apply')
   }
 
-  const save = () => {
-    setSaved({
+  const save = async () => {
+    const synced = await setSaved({
       preset: draft.preset,
       values: clone({ ...TERMINOLOGY_DEFAULTS, ...draft.values }),
     })
-    toast?.('Terminology saved')
+    toast?.(
+      synced
+        ? 'Terminology saved'
+        : 'Terminology could not sync to the server — saved on this device only',
+    )
   }
 
   return (
@@ -928,9 +1237,14 @@ export function TerminologySettings() {
       title="Terminology"
       subtitle="Rename the common records in Laabam so they match the words your team uses every day."
       actions={
-        <button type="button" className="set-btn is-primary" onClick={save}>
-          Save Terminology
-        </button>
+        <>
+          <button type="button" className="set-link set-tutorial-link" onClick={() => setTutorialOpen(true)}>
+            <PlayCircleIcon size={16} /> Watch Tutorial
+          </button>
+          <button type="button" className="set-btn is-primary" onClick={save}>
+            Save Terminology
+          </button>
+        </>
       }
     >
       <Card
@@ -995,6 +1309,41 @@ export function TerminologySettings() {
           </table>
         </div>
       </Card>
+
+      <Modal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Terminology Tutorial"
+        subtitle="Rename common records to match the words your team uses every day."
+        size="sm"
+        footer={
+          <button type="button" className="set-btn is-primary" onClick={() => setTutorialOpen(false)}>
+            Got it
+          </button>
+        }
+      >
+        <div className="set-stack">
+          <ol className="set-tutorial-steps">
+            <li>
+              <strong>Start from a preset.</strong> Pick the industry closest to your business to rename common
+              records in one click.
+            </li>
+            <li>
+              <strong>Fine-tune each word.</strong> Edit the singular and plural labels for employees, products,
+              categories, customers, vendors, warehouses and bookings.
+            </li>
+            <li>
+              <strong>Press Save Terminology.</strong> The new labels are used across menus, lists and forms for
+              everyone in your company.
+            </li>
+          </ol>
+          <InfoBanner tone="tip">
+            <p>
+              You can switch back to <strong>Generic (default)</strong> at any time with Reset to defaults, then save.
+            </p>
+          </InfoBanner>
+        </div>
+      </Modal>
     </SetPage>
   )
 }
@@ -1031,7 +1380,7 @@ const EMPTY_LOCATION = {
   phoneCode: '+91',
   phone: '',
   email: '',
-  country: 'India (IN)',
+  country: 'India / IN',
   state: '',
   city: '',
   area: '',
@@ -1045,6 +1394,11 @@ const EMPTY_LOCATION = {
 export function ServiceLocations() {
   const { toast } = useSettingsCtx()
   const [locations, setLocations] = useSetting('serviceLocations', [])
+  const [view, setView] = useState('list')
+  const [editingId, setEditingId] = useState(null)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
+  const [showFilters, setShowFilters] = useState(false)
+  const [filters, setFilters] = useState({ search: '', type: '', status: '' })
   const [form, setForm] = useState(EMPTY_LOCATION)
   const [query, setQuery] = useState('')
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -1056,6 +1410,29 @@ export function ServiceLocations() {
     if (!q) return []
     return LOCATION_CITIES.filter((item) => item.city.toLowerCase().includes(q) || item.state.toLowerCase().includes(q)).slice(0, 5)
   }, [query])
+
+  const filtered = useMemo(() => {
+    const q = filters.search.trim().toLowerCase()
+    return locations
+      .filter((loc) => {
+        if (filters.type && loc.type !== filters.type) return false
+        const active = loc.active !== false
+        if (filters.status === 'active' && !active) return false
+        if (filters.status === 'inactive' && active) return false
+        if (!q) return true
+        const haystack = [loc.name, loc.code, loc.type, loc.area, loc.city, loc.state, loc.pincode, loc.phone, loc.email]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        return haystack.includes(q)
+      })
+      .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || String(a.name || '').localeCompare(String(b.name || '')))
+  }, [locations, filters])
+
+  const hasFilters = Boolean(filters.search.trim() || filters.type || filters.status)
+
+  const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }))
+  const clearFilters = () => setFilters({ search: '', type: '', status: '' })
 
   const detect = () => {
     if (!navigator.geolocation) {
@@ -1069,159 +1446,285 @@ export function ServiceLocations() {
     )
   }
 
-  const create = () => {
+  const openCreate = () => {
+    setEditingId(null)
+    setForm(EMPTY_LOCATION)
+    setQuery('')
+    setError('')
+    setView('form')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const openEdit = (loc) => {
+    setEditingId(loc.id)
+    setForm({ ...EMPTY_LOCATION, ...loc })
+    setQuery([loc.city, loc.state].filter(Boolean).join(', '))
+    setError('')
+    setView('form')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const closeForm = () => {
+    setView('list')
+    setEditingId(null)
+    setForm(EMPTY_LOCATION)
+    setQuery('')
+    setError('')
+  }
+
+  const saveLocation = async () => {
     if (!form.name.trim()) {
       setError('Name is required')
       return
     }
-    record(form)
+    const isEdit = !!editingId
+    const name = form.name.trim()
+    const next = isEdit
+      ? locations.map((item) => (item.id === editingId ? { ...item, ...form, name } : item))
+      : [...locations, { ...form, id: uid('loc'), name, createdAt: new Date().toISOString() }]
+    const synced = await setLocations(next)
+    closeForm()
+    toast?.(
+      synced
+        ? `${name} ${isEdit ? 'updated' : 'added'}`
+        : `${name} ${isEdit ? 'updated' : 'added'} on this device only — server sync failed`,
+    )
   }
 
-  const record = (data) => {
-    const item = { ...data, id: uid('loc'), name: data.name.trim(), createdAt: new Date().toISOString() }
-    setLocations([...locations, item])
-    setForm(EMPTY_LOCATION)
-    setQuery('')
-    setError('')
-    toast?.(`${item.name} added`)
+  const remove = async (loc) => {
+    const synced = await setLocations(locations.filter((item) => item.id !== loc.id))
+    toast?.(synced ? `${loc.name} deleted` : `${loc.name} deleted on this device only — server sync failed`)
   }
 
-  const cancel = () => {
-    setForm(EMPTY_LOCATION)
-    setQuery('')
-    setError('')
+  if (view === 'form') {
+    return (
+      <SetPage
+        title={editingId ? 'Edit Location' : 'Add Location'}
+        subtitle="Add test centers, pickup points, or office locations."
+        actions={
+          <button type="button" className="set-btn is-ghost" onClick={closeForm}>
+            ← Back
+          </button>
+        }
+      >
+        <Card title="Basic Information" subtitle="Identify the location and how to reach it.">
+          <Grid cols={3}>
+            <Field label="Name" required error={error && !form.name.trim() ? error : ''}>
+              <TextInput
+                value={form.name}
+                placeholder="e.g. Anna Nagar Branch"
+                onChange={(event) => {
+                  set('name', event.target.value)
+                  setError('')
+                }}
+              />
+            </Field>
+            <Field label="Code">
+              <TextInput value={form.code} placeholder="e.g. CHN-AN" onChange={(event) => set('code', event.target.value.toUpperCase())} />
+            </Field>
+            <Field label="Type" required>
+              <SelectInput value={form.type} options={LOCATION_TYPES} onChange={(event) => set('type', event.target.value)} />
+            </Field>
+            <Field label="Phone">
+              <div className="set-phone-row">
+                <SelectInput
+                  className="set-code-select"
+                  value={form.phoneCode}
+                  options={['+91', '+1', '+44', '+971', '+65', '+61']}
+                  onChange={(event) => set('phoneCode', event.target.value)}
+                />
+                <TextInput type="tel" value={form.phone} placeholder="98765 43210" onChange={(event) => set('phone', event.target.value)} />
+              </div>
+            </Field>
+            <Field label="Email" className="set-span-2">
+              <TextInput type="email" value={form.email} placeholder="branch@company.com" onChange={(event) => set('email', event.target.value)} />
+            </Field>
+          </Grid>
+        </Card>
+
+        <Card title="Address" subtitle="Where this location is physically situated.">
+          <div className="set-stack">
+            <Field label="Search address">
+              <div className="set-search-row">
+                <div className="set-address-input">
+                  <TextInput
+                    value={query}
+                    placeholder="Start typing your city or area..."
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+                    onChange={(event) => {
+                      setQuery(event.target.value)
+                      setShowSuggestions(true)
+                    }}
+                  />
+                  {showSuggestions && matches.length > 0 && (
+                    <ul className="set-suggestions">
+                      {matches.map((item) => (
+                        <li key={`${item.city}-${item.state}`}>
+                          <button
+                            type="button"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => {
+                              set('city', item.city)
+                              set('state', item.state)
+                              setQuery(`${item.city}, ${item.state}`)
+                              setShowSuggestions(false)
+                            }}
+                          >
+                            <strong>{item.city}</strong>
+                            <span>{item.state}, India</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <button type="button" className="set-btn is-ghost" onClick={detect}>
+                  <RefreshIcon size={15} /> Detect location
+                </button>
+              </div>
+            </Field>
+            <Grid cols={3}>
+              <Field label="Country">
+                <TextInput value={form.country} readOnly />
+              </Field>
+              <Field label="State">
+                <SelectInput value={form.state} placeholder="Select state" options={LOCATION_STATES} onChange={(event) => set('state', event.target.value)} />
+              </Field>
+              <Field label="City">
+                <TextInput value={form.city} placeholder="e.g. Chennai" onChange={(event) => set('city', event.target.value)} />
+              </Field>
+              <Field label="Area">
+                <TextInput value={form.area} placeholder="e.g. Anna Nagar" onChange={(event) => set('area', event.target.value)} />
+              </Field>
+              <Field label="PIN Code">
+                <TextInput value={form.pincode} placeholder="e.g. 600040" inputMode="numeric" onChange={(event) => set('pincode', event.target.value)} />
+              </Field>
+            </Grid>
+            <Field label="Street Address">
+              <TextArea rows={3} value={form.street} placeholder="Door no, building, street" onChange={(event) => set('street', event.target.value)} />
+            </Field>
+          </div>
+        </Card>
+
+        <Card title="Settings" subtitle="Display order and availability of this location.">
+          <Grid cols={3}>
+            <Field label="Sort Order">
+              <NumberInput value={form.sortOrder} onChange={(event) => set('sortOrder', Number(event.target.value))} />
+            </Field>
+            <div className="set-field set-check-align">
+              <Checkbox checked={form.active} onChange={(value) => set('active', value)} label="Active" />
+            </div>
+            <Field label="Notes" className="set-span-3">
+              <TextArea rows={3} value={form.notes} placeholder="Internal notes about this location" onChange={(event) => set('notes', event.target.value)} />
+            </Field>
+          </Grid>
+          <div className="set-form-actions is-end">
+            <button type="button" className="set-btn is-primary" onClick={saveLocation}>
+              <PlusIcon size={15} /> {editingId ? 'Save Changes' : 'Create Location'}
+            </button>
+            <button type="button" className="set-btn is-ghost" onClick={closeForm}>
+              Cancel
+            </button>
+          </div>
+        </Card>
+      </SetPage>
+    )
   }
 
   return (
     <SetPage
       title="Service Locations"
       subtitle="Branches, warehouses and service points your business operates from."
+      actions={
+        <>
+          <TutorialLink onClick={() => setTutorialOpen(true)} />
+          <button
+            type="button"
+            className={`set-btn is-ghost is-sm ${showFilters ? 'is-active' : ''}`}
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((prev) => !prev)}
+          >
+            <SlidersIcon size={15} /> Show Filters
+          </button>
+          <button type="button" className="set-btn is-primary" onClick={openCreate}>
+            <PlusIcon size={15} /> Add Location
+          </button>
+        </>
+      }
     >
-      <Card title="Basic Information" subtitle="Identify the location and how to reach it.">
-        <Grid cols={3}>
-          <Field label="Name" required error={error && !form.name.trim() ? error : ''}>
-            <TextInput
-              value={form.name}
-              placeholder="e.g. Anna Nagar Branch"
-              onChange={(event) => {
-                set('name', event.target.value)
-                setError('')
-              }}
-            />
-          </Field>
-          <Field label="Code">
-            <TextInput value={form.code} placeholder="e.g. CHN-AN" onChange={(event) => set('code', event.target.value.toUpperCase())} />
-          </Field>
-          <Field label="Type" required>
-            <SelectInput value={form.type} options={LOCATION_TYPES} onChange={(event) => set('type', event.target.value)} />
-          </Field>
-          <Field label="Phone">
-            <div className="set-phone-row">
-              <SelectInput
-                className="set-code-select"
-                value={form.phoneCode}
-                options={['+91', '+1', '+44', '+971', '+65', '+61']}
-                onChange={(event) => set('phoneCode', event.target.value)}
+      {showFilters && (
+        <Card>
+          <div className="set-filter-grid">
+            <Field label="Search">
+              <TextInput
+                value={filters.search}
+                placeholder="Search by name, code, city or phone..."
+                onChange={(event) => setFilter('search', event.target.value)}
               />
-              <TextInput type="tel" value={form.phone} placeholder="98765 43210" onChange={(event) => set('phone', event.target.value)} />
-            </div>
-          </Field>
-          <Field label="Email" className="set-span-2">
-            <TextInput type="email" value={form.email} placeholder="branch@company.com" onChange={(event) => set('email', event.target.value)} />
-          </Field>
-        </Grid>
-      </Card>
-
-      <Card title="Address" subtitle="Where this location is physically situated.">
-        <div className="set-stack">
-          <Field label="Search address">
-            <div className="set-search-row">
-              <div className="set-address-input">
-                <TextInput
-                  value={query}
-                  placeholder="Start typing your city or area..."
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-                  onChange={(event) => {
-                    setQuery(event.target.value)
-                    setShowSuggestions(true)
-                  }}
-                />
-                {showSuggestions && matches.length > 0 && (
-                  <ul className="set-suggestions">
-                    {matches.map((item) => (
-                      <li key={`${item.city}-${item.state}`}>
-                        <button
-                          type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            set('city', item.city)
-                            set('state', item.state)
-                            setQuery(`${item.city}, ${item.state}`)
-                            setShowSuggestions(false)
-                          }}
-                        >
-                          <strong>{item.city}</strong>
-                          <span>{item.state}, India</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <button type="button" className="set-btn is-ghost" onClick={detect}>
-                <RefreshIcon size={15} /> Detect location
+            </Field>
+            <Field label="Type">
+              <SelectInput
+                value={filters.type}
+                placeholder="All types"
+                options={LOCATION_TYPES}
+                onChange={(event) => setFilter('type', event.target.value)}
+              />
+            </Field>
+            <Field label="Status">
+              <SelectInput
+                value={filters.status}
+                placeholder="All statuses"
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'inactive', label: 'Inactive' },
+                ]}
+                onChange={(event) => setFilter('status', event.target.value)}
+              />
+            </Field>
+            <div className="set-filter-apply">
+              <button type="button" className="set-btn is-ghost is-sm" onClick={clearFilters} disabled={!hasFilters}>
+                Clear Filters
               </button>
             </div>
-          </Field>
-          <Grid cols={3}>
-            <Field label="Country">
-              <TextInput value={form.country} readOnly />
-            </Field>
-            <Field label="State">
-              <SelectInput value={form.state} placeholder="Select state" options={LOCATION_STATES} onChange={(event) => set('state', event.target.value)} />
-            </Field>
-            <Field label="City">
-              <TextInput value={form.city} placeholder="e.g. Chennai" onChange={(event) => set('city', event.target.value)} />
-            </Field>
-            <Field label="Area">
-              <TextInput value={form.area} placeholder="e.g. Anna Nagar" onChange={(event) => set('area', event.target.value)} />
-            </Field>
-            <Field label="PIN Code">
-              <TextInput value={form.pincode} placeholder="e.g. 600040" inputMode="numeric" onChange={(event) => set('pincode', event.target.value)} />
-            </Field>
-          </Grid>
-          <Field label="Street Address">
-            <TextArea rows={3} value={form.street} placeholder="Door no, building, street" onChange={(event) => set('street', event.target.value)} />
-          </Field>
-        </div>
-      </Card>
-
-      <Card title="Settings" subtitle="Display order and availability of this location.">
-        <Grid cols={3}>
-          <Field label="Sort Order">
-            <NumberInput value={form.sortOrder} onChange={(event) => set('sortOrder', Number(event.target.value))} />
-          </Field>
-          <div className="set-field set-check-align">
-            <span className="set-label">Active</span>
-            <Checkbox checked={form.active} onChange={(value) => set('active', value)} label="Location is active" />
           </div>
-          <Field label="Notes" className="set-span-3">
-            <TextArea rows={3} value={form.notes} placeholder="Internal notes about this location" onChange={(event) => set('notes', event.target.value)} />
-          </Field>
-        </Grid>
-        <div className="set-form-actions is-end">
-          <button type="button" className="set-btn is-primary" onClick={create}>
-            <PlusIcon size={15} /> Create Location
-          </button>
-          <button type="button" className="set-btn is-ghost" onClick={cancel}>
-            Cancel
-          </button>
-        </div>
-      </Card>
+        </Card>
+      )}
 
-      {locations.length > 0 && (
-        <Card title={`Saved Locations (${locations.length})`} subtitle="Locations available for invoices, dispatch and service." pad={false}>
+      {locations.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<MapPinIcon size={24} />}
+            title="No locations yet"
+            text="Add test centers, pickup points, or office locations."
+            action={
+              <button type="button" className="set-btn is-primary" onClick={openCreate}>
+                <PlusIcon size={15} /> Add First Location
+              </button>
+            }
+          />
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<SearchIcon size={22} />}
+            title="No locations found"
+            text="Try a different search or clear the filters."
+            action={
+              hasFilters ? (
+                <button type="button" className="set-btn is-ghost" onClick={clearFilters}>
+                  Clear Filters
+                </button>
+              ) : undefined
+            }
+          />
+        </Card>
+      ) : (
+        <Card
+          title={`Locations (${filtered.length})`}
+          subtitle="Locations available for invoices, dispatch and service."
+          pad={false}
+        >
           <div className="set-table-wrap">
             <table className="set-table">
               <thead>
@@ -1234,7 +1737,7 @@ export function ServiceLocations() {
                 </tr>
               </thead>
               <tbody>
-                {locations.map((loc) => (
+                {filtered.map((loc) => (
                   <tr key={loc.id}>
                     <td>
                       <div className="set-cell-main">
@@ -1250,22 +1753,14 @@ export function ServiceLocations() {
                       <div className="set-cell-sub">{loc.email || '—'}</div>
                     </td>
                     <td>
-                      <Badge tone={loc.active ? 'green' : 'neutral'}>{loc.active ? 'Active' : 'Inactive'}</Badge>
+                      <Badge tone={loc.active !== false ? 'green' : 'neutral'}>{loc.active !== false ? 'Active' : 'Inactive'}</Badge>
                     </td>
                     <td>
                       <div className="set-row-actions is-end">
-                        <button
-                          type="button"
-                          className="set-link"
-                          onClick={() => {
-                            setForm({ ...EMPTY_LOCATION, ...loc })
-                            setLocations(locations.filter((item) => item.id !== loc.id))
-                            window.scrollTo({ top: 0, behavior: 'smooth' })
-                          }}
-                        >
+                        <button type="button" className="set-link" onClick={() => openEdit(loc)}>
                           Edit
                         </button>
-                        <button type="button" className="set-link is-danger" onClick={() => setLocations(locations.filter((item) => item.id !== loc.id))}>
+                        <button type="button" className="set-link is-danger" onClick={() => remove(loc)}>
                           Delete
                         </button>
                       </div>
@@ -1277,6 +1772,28 @@ export function ServiceLocations() {
           </div>
         </Card>
       )}
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Service Locations Tutorial"
+        subtitle="Branches, warehouses and service points your business operates from."
+        steps={[
+          <>
+            <strong>Add a location.</strong> Press Add Location or Add First Location, fill in Basic Information, Address
+            and Settings, then press Create Location.
+          </>,
+          <>
+            <strong>Fill the address quickly.</strong> Search for a city or area in the address box, or use Detect
+            location, to fill State and City automatically.
+          </>,
+          <>
+            <strong>Find and update locations.</strong> Use Show Filters to search saved locations by name, code, type
+            or status, then edit or delete them from the list.
+          </>,
+        ]}
+        tip="Locations marked Active are available for invoices, dispatch and service; inactive ones stay hidden from selection."
+      />
     </SetPage>
   )
 }
@@ -1299,7 +1816,7 @@ const EMPTY_FILTERS = {
 function buildBaseline(company, user) {
   return {
     id: 'aud-baseline',
-    when: company?.createdAt || company?.created_at || new Date().toISOString(),
+    when: company?.createdAt || company?.created_at || '',
     userName: user?.fullName || user?.email || 'Owner',
     userEmail: user?.email || '',
     action: 'Created',
@@ -1310,16 +1827,41 @@ function buildBaseline(company, user) {
   }
 }
 
+function filterAuditEntries(entries, criteria) {
+  const q = criteria.search.trim().toLowerCase()
+  return entries.filter((entry) => {
+    if (!criteria.includeNoop && entry.changes?.length === 0) return false
+    if (criteria.recordType && entry.recordType !== criteria.recordType) return false
+    if (criteria.action && entry.action !== criteria.action) return false
+    if (criteria.user && (entry.userEmail || entry.userName) !== criteria.user) return false
+    if (criteria.field && !(entry.changes || []).some((change) => String(change).toLowerCase().includes(criteria.field.toLowerCase()))) return false
+    if (criteria.from && new Date(entry.when) < new Date(`${criteria.from}T00:00:00`)) return false
+    if (criteria.to && new Date(entry.when) > new Date(`${criteria.to}T23:59:59`)) return false
+    if (q) {
+      const hay = [entry.userName, entry.userEmail, entry.recordId, entry.recordType, entry.action, ...(entry.changes || [])]
+        .join(' ')
+        .toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}
+
 export function ChangeHistory() {
   const { companyId, company, user, toast } = useSettingsCtx()
   const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [applied, setApplied] = useState(EMPTY_FILTERS)
+  const [prevCompanyId, setPrevCompanyId] = useState(companyId)
   const [log, setLog] = useState(() => readAuditLog(companyId))
   const [viewing, setViewing] = useState(null)
   const [blockedOpen, setBlockedOpen] = useState(false)
 
-  useEffect(() => {
+  if (prevCompanyId !== companyId) {
+    setPrevCompanyId(companyId)
     setLog(readAuditLog(companyId))
+  }
+
+  useEffect(() => {
     const refresh = () => setLog(readAuditLog(companyId))
     window.addEventListener(CHANGE_EVENT, refresh)
     window.addEventListener('storage', refresh)
@@ -1345,25 +1887,7 @@ export function ChangeHistory() {
     return Array.from(map, ([value, label]) => ({ value, label }))
   }, [entries])
 
-  const filtered = useMemo(() => {
-    const q = applied.search.trim().toLowerCase()
-    return entries.filter((entry) => {
-      if (!applied.includeNoop && entry.changes?.length === 0) return false
-      if (applied.recordType && entry.recordType !== applied.recordType) return false
-      if (applied.action && entry.action !== applied.action) return false
-      if (applied.user && (entry.userEmail || entry.userName) !== applied.user) return false
-      if (applied.field && !(entry.changes || []).some((change) => String(change).toLowerCase().includes(applied.field.toLowerCase()))) return false
-      if (applied.from && new Date(entry.when) < new Date(`${applied.from}T00:00:00`)) return false
-      if (applied.to && new Date(entry.when) > new Date(`${applied.to}T23:59:59`)) return false
-      if (q) {
-        const hay = [entry.userName, entry.userEmail, entry.recordId, entry.recordType, entry.action, ...(entry.changes || [])]
-          .join(' ')
-          .toLowerCase()
-        if (!hay.includes(q)) return false
-      }
-      return true
-    })
-  }, [entries, applied])
+  const filtered = useMemo(() => filterAuditEntries(entries, applied), [entries, applied])
 
   const exportCsv = () => {
     const rows = [['When', 'User', 'Email', 'Action', 'Record Type', 'Record', 'Changes']]
@@ -1457,8 +1981,9 @@ export function ChangeHistory() {
               type="button"
               className="set-btn is-primary"
               onClick={() => {
+                const count = filterAuditEntries(entries, draft).length
                 setApplied(draft)
-                toast?.(`Filters applied — ${filtered.length} records shown`)
+                toast?.(`Filters applied — ${count} record${count === 1 ? '' : 's'} shown`)
               }}
             >
               Apply
@@ -1502,7 +2027,16 @@ export function ChangeHistory() {
                         <Badge tone={entry.action === 'Created' ? 'green' : entry.action === 'Blocked' ? 'red' : 'cyan'}>{entry.action}</Badge>
                       </td>
                       <td>
-                        <div className="set-cell-main">{entry.recordId}</div>
+                        <div className="set-cell-main">
+                          <button
+                            type="button"
+                            className="set-link set-record-link"
+                            title="View audit log"
+                            onClick={() => setViewing(entry)}
+                          >
+                            {entry.recordId}
+                          </button>
+                        </div>
                         <div className="set-cell-sub">{entry.recordType}</div>
                       </td>
                       <td>
@@ -1602,11 +2136,13 @@ const AI_SEED = {
 export function AiDrafts() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('aiDrafts', AI_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...AI_SEED, ...saved, roles: saved.roles || AI_ROLES }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...AI_SEED, ...saved, roles: saved.roles || AI_ROLES })
-  }, [saved])
+  }
 
   const toggleRole = (role, value) => {
     setDraft((prev) => ({
@@ -1652,13 +2188,13 @@ export function AiDrafts() {
           </div>
           <Grid cols={2}>
             <Field label="Up to this value — anything larger waits here for approval" hint="Drafts above this amount always need a manual approval on this page.">
-              <TextInput
-                type="number"
-                min="0"
-                prefix="₹"
-                value={draft.limit}
-                onChange={(event) => setDraft((prev) => ({ ...prev, limit: Number(event.target.value) }))}
-              />
+              <InputGroup prefix="₹">
+                <NumberInput
+                  min="0"
+                  value={draft.limit}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, limit: Number(event.target.value) }))}
+                />
+              </InputGroup>
             </Field>
           </Grid>
           <div className="set-form-actions">

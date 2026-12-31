@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Badge,
   Card,
@@ -18,6 +18,8 @@ import {
   TextArea,
   TextInput,
   TrashIcon,
+  TutorialLink,
+  TutorialModal,
 } from './ui.jsx'
 import { uid, useSetting, useSettingsCtx } from './store.js'
 import {
@@ -91,6 +93,7 @@ export function TaxSettings() {
   const [taxes, setTaxes] = useSetting('taxRates', TAX_SEED)
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_TAX)
   const [error, setError] = useState('')
@@ -156,9 +159,12 @@ export function TaxSettings() {
       title="Tax Settings"
       subtitle="Tax rates and codes applied to invoices, bills and items."
       actions={
-        <button type="button" className="set-btn is-primary" onClick={openCreate}>
-          <PlusIcon size={15} /> Add Tax Rate
-        </button>
+        <>
+          <TutorialLink onClick={() => setTutorialOpen(true)} />
+          <button type="button" className="set-btn is-primary" onClick={openCreate}>
+            <PlusIcon size={15} /> Add Tax Rate
+          </button>
+        </>
       }
     >
       <div className="set-toolbar">
@@ -243,7 +249,7 @@ export function TaxSettings() {
         }
       >
         <div className="set-stack">
-          <Grid cols={2}>
+          <Grid cols={3}>
             <Field label="Name" required error={error === 'Name is required' ? error : ''}>
               <TextInput
                 value={form.name}
@@ -276,13 +282,6 @@ export function TaxSettings() {
                 }}
               />
             </Field>
-            <Field label="Category">
-              <SelectInput
-                value={form.category}
-                options={['GST', 'IGST', 'TDS', 'TCS', 'VAT', 'Cess']}
-                onChange={(event) => setForm((prev) => ({ ...prev, category: event.target.value }))}
-              />
-            </Field>
           </Grid>
           <Field label="Description">
             <TextArea
@@ -305,6 +304,28 @@ export function TaxSettings() {
           />
         </div>
       </Modal>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Tax Settings Tutorial"
+        subtitle="Tax rates and codes applied to invoices, bills and items."
+        steps={[
+          <>
+            <strong>Review the seeded GST slabs.</strong> GST 0%, 5%, 12%, 18% and 28% are ready to use on items and
+            documents.
+          </>,
+          <>
+            <strong>Add a new tax rate.</strong> Give it a name, code and rate, then optionally add a description and
+            mark it as a compound tax.
+          </>,
+          <>
+            <strong>Keep rates under control.</strong> Edit, deactivate or delete a rate whenever the rules change; only
+            active rates are offered on documents.
+          </>,
+        ]}
+        tip="Codes must be unique across all tax rates because documents and reports use them to identify the rate."
+      />
     </SetPage>
   )
 }
@@ -360,15 +381,12 @@ export function PaymentModes() {
   const { toast } = useSettingsCtx()
   const [modes, setModes] = useSetting('paymentModes', PAYMENT_MODE_SEED)
   const [modalOpen, setModalOpen] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_MODE)
   const [accountSearch, setAccountSearch] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!modalOpen) setAccountSearch('')
-  }, [modalOpen])
 
   const accountOptions = useMemo(() => {
     const all = Array.from(new Set([...ACCOUNTS, ...(modes.map((mode) => mode.account).filter(Boolean))]))
@@ -380,6 +398,7 @@ export function PaymentModes() {
   const openCreate = () => {
     setEditingId(null)
     setForm(EMPTY_MODE)
+    setAccountSearch('')
     setShowAll(false)
     setError('')
     setModalOpen(true)
@@ -397,6 +416,7 @@ export function PaymentModes() {
       active: !!mode.active,
       isDefault: !!mode.isDefault,
     })
+    setAccountSearch('')
     setShowAll(true)
     setError('')
     setModalOpen(true)
@@ -426,9 +446,12 @@ export function PaymentModes() {
       title="Payment Modes"
       subtitle="How customers pay you and how you pay vendors. Each mode posts to its own ledger account."
       actions={
-        <button type="button" className="set-btn is-primary" onClick={openCreate}>
-          <PlusIcon size={15} /> Add Payment Mode
-        </button>
+        <>
+          <TutorialLink onClick={() => setTutorialOpen(true)} />
+          <button type="button" className="set-btn is-primary" onClick={openCreate}>
+            <PlusIcon size={15} /> Add Payment Mode
+          </button>
+        </>
       }
     >
       <Card pad={false}>
@@ -592,6 +615,28 @@ export function PaymentModes() {
           {error && <span className="set-hint is-error">{error}</span>}
         </div>
       </Modal>
+
+      <TutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        title="Payment Modes Tutorial"
+        subtitle="How customers pay you and how you pay vendors."
+        steps={[
+          <>
+            <strong>Use the seeded modes.</strong> Cash, Bank Transfer, UPI, Cheque and Credit Card are ready to use and
+            each posts to its own ledger account.
+          </>,
+          <>
+            <strong>Add a payment mode.</strong> Pick a mode name and type, search the chart of accounts for the linked
+            account, and choose whether it appears on Receive, Pay or both.
+          </>,
+          <>
+            <strong>Choose a default.</strong> Use the star to set the mode selected automatically on new receipts and
+            payments.
+          </>,
+        ]}
+        tip="Turn off a mode that is still used on old documents instead of deleting it, so history stays intact."
+      />
     </SetPage>
   )
 }
@@ -603,7 +648,7 @@ export function PaymentModes() {
 const CHARGE_SEED = [
   { id: 'ct-transport', name: 'Transport Charges', taxable: false, income: '210101 - Delivery & Freight Charges', expense: '210102 - Freight & Cartage Inward', active: true },
   { id: 'ct-courier', name: 'Courier Bills', taxable: false, income: '210101 - Delivery & Freight Charges', expense: '210102 - Freight & Cartage Inward', active: true },
-  { id: 'ct-loading', name: 'Loading / Unloading Charges', taxable: false, income: '210101 - Delivery & Freight Charges', expense: '210103 - Loading & Unloading', active: true },
+  { id: 'ct-loading', name: 'Loading / Unloading Charges', taxable: false, income: '210101 - Delivery & Freight Charges', expense: '210102 - Freight & Cartage Inward', active: true },
 ]
 
 const EMPTY_CHARGE = { name: '', taxable: false, income: '', expense: '', active: true }
@@ -667,11 +712,6 @@ export function ChargeTypes() {
     toast?.(`${charge.name} deleted`)
   }
 
-  const toggleActive = (charge) => {
-    setCharges(charges.map((item) => (item.id === charge.id ? { ...item, active: !item.active } : item)))
-    toast?.(`${charge.name} ${charge.active ? 'deactivated' : 'activated'}`)
-  }
-
   return (
     <SetPage
       title="Charge Types"
@@ -719,13 +759,6 @@ export function ChargeTypes() {
                       <div className="set-row-actions is-end">
                         <IconButton label={`Edit ${charge.name}`} onClick={() => openEdit(charge)}>
                           <PencilIcon size={15} />
-                        </IconButton>
-                        <IconButton
-                          label={charge.active ? `Deactivate ${charge.name}` : `Activate ${charge.name}`}
-                          tone={charge.active ? 'warn' : 'green'}
-                          onClick={() => toggleActive(charge)}
-                        >
-                          {charge.active ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
                         </IconButton>
                         <IconButton label={`Delete ${charge.name}`} tone="danger" onClick={() => remove(charge)}>
                           <TrashIcon size={15} />

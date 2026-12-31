@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Badge,
   Card,
@@ -165,6 +165,7 @@ function PolicyFields({ title, badge, value, onChange }) {
 export default function EmployeeSettings() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('employeeSettings', EMPLOYEE_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({
     ...EMPLOYEE_SEED,
     ...saved,
@@ -173,7 +174,8 @@ export default function EmployeeSettings() {
     requirements: buildRequirements(saved.requirements),
   }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({
       ...EMPLOYEE_SEED,
       ...saved,
@@ -181,7 +183,7 @@ export default function EmployeeSettings() {
       customPolicies: saved.customPolicies || [],
       requirements: buildRequirements(saved.requirements),
     })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
@@ -207,9 +209,13 @@ export default function EmployeeSettings() {
     setDraft((prev) => ({ ...prev, customPolicies: prev.customPolicies.filter((item) => item.id !== id) }))
   }
 
-  const save = () => {
-    setSaved(draft)
-    toast?.('Employee settings saved')
+  const save = async () => {
+    const synced = await setSaved(draft)
+    toast?.(
+      synced
+        ? 'Employee settings saved'
+        : 'Employee settings could not sync to the server — saved on this device only',
+    )
   }
 
   const requiredCount = Object.values(draft.requirements).filter((item) => item.required).length
@@ -218,11 +224,6 @@ export default function EmployeeSettings() {
     <SetPage
       title="Employee Settings"
       subtitle="Onboarding, documents and profile rules for your team."
-      actions={
-        <button type="button" className="set-btn is-primary" onClick={save}>
-          Save
-        </button>
-      }
     >
       <Card title="Employee onboarding" subtitle="What new team members are asked for, and how they are reminded.">
         <div className="set-stack">
@@ -316,7 +317,7 @@ export default function EmployeeSettings() {
           <Checkbox
             checked={draft.askOnInvitation}
             onChange={(value) => set('askOnInvitation', value)}
-            label="Ask employees to complete their profile when they accept an invitation"
+            label="Ask employees to complete their profile (on invitation)"
           />
         </div>
       </Card>

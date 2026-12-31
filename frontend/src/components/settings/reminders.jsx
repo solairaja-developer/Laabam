@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Accordion,
   Badge,
@@ -31,11 +31,13 @@ const PAYMENT_REMINDER_SEED = { auto: false, totalSent: 0, thisMonth: 0, failed:
 export function PaymentReminders() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('paymentReminders', PAYMENT_REMINDER_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...PAYMENT_REMINDER_SEED, ...saved }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...PAYMENT_REMINDER_SEED, ...saved })
-  }, [saved])
+  }
 
   const save = () => {
     setSaved(draft)
@@ -94,11 +96,13 @@ const CHANNELS = ['Email', 'WhatsApp']
 export function StatementReminders() {
   const { toast } = useSettingsCtx()
   const [saved, setSaved] = useSetting('statementReminders', STATEMENT_SEED)
+  const [prevSaved, setPrevSaved] = useState(saved)
   const [draft, setDraft] = useState(() => ({ ...STATEMENT_SEED, ...saved }))
 
-  useEffect(() => {
+  if (prevSaved !== saved) {
+    setPrevSaved(saved)
     setDraft({ ...STATEMENT_SEED, ...saved })
-  }, [saved])
+  }
 
   const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }))
 
@@ -207,6 +211,15 @@ export function StatementReminders() {
             </div>
           </Grid>
 
+          <Field label="A note to include (optional)" hint="Shown at the top of every statement.">
+            <TextArea
+              rows={3}
+              value={draft.note}
+              placeholder="e.g. Please clear outstanding invoices within 7 days. Thank you for your business."
+              onChange={(event) => set('note', event.target.value)}
+            />
+          </Field>
+
           <Grid cols={2}>
             <Field
               label="Only if they owe at least (₹)"
@@ -228,15 +241,6 @@ export function StatementReminders() {
               />
             </Field>
           </Grid>
-
-          <Field label="A note to include (optional)" hint="Shown at the top of every statement.">
-            <TextArea
-              rows={3}
-              value={draft.note}
-              placeholder="e.g. Please clear outstanding invoices within 7 days. Thank you for your business."
-              onChange={(event) => set('note', event.target.value)}
-            />
-          </Field>
 
           <div className="set-form-actions">
             <button type="button" className="set-btn is-ghost" onClick={cancel}>
