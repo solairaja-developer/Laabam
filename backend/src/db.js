@@ -2,6 +2,8 @@ import sql from 'mssql'
 import { config } from './config.js'
 import { slugify } from './slug.js'
 import { ensureProductsSchema } from './productsSchema.js'
+import { ensurePurchaseSchema } from './purchaseSchema.js'
+import { ensurePayrollSchema } from './payrollSchema.js'
 
 const { server, database, user, password, odbcDriver, connectionString } = config.db
 
@@ -189,6 +191,8 @@ export async function connectDb() {
   await pool.request().query(CREATE_TABLES)
   await pool.request().query(CREATE_INDEXES)
   await ensureProductsSchema()
+  await ensurePurchaseSchema()
+  await ensurePayrollSchema()
   const updated = await backfillCompanySlugs()
   console.log(
     `[db] connected to "${database}" on "${server}" (dbo.Users, dbo.Companies, dbo.CompanySettings ready${

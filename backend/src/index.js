@@ -5,6 +5,8 @@ import { connectDb, closeDb, pool } from './db.js'
 import authRoutes from './routes/auth.js'
 import companyRoutes from './routes/company.js'
 import productsRoutes from './routes/products.js'
+import purchasesRoutes from './routes/purchases.js'
+import payrollRoutes from './routes/payroll.js'
 
 const app = express()
 
@@ -26,6 +28,8 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/company', companyRoutes)
 app.use('/api/products', productsRoutes)
+app.use('/api/purchases', purchasesRoutes)
+app.use('/api/payroll', payrollRoutes)
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Route not found.' })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import {
   Accordion,
   Badge,
@@ -42,7 +42,6 @@ import {
   DownloadIcon,
   GripIcon,
   MapPinIcon,
-  PlayCircleIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
@@ -59,73 +58,73 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
 // Full 151-currency catalogue in the agreed display order. Only the base currency (INR) is
 // enabled out of the box; every other row can be switched on from Currency Settings.
 const CURRENCY_CATALOG = [
-  ['INR', '₹', 'Indian Rupee'],
-  ['EUR', '€', 'Euro'],
+  ['INR', 'â‚¹', 'Indian Rupee'],
+  ['EUR', 'â‚¬', 'Euro'],
   ['AUD', 'A$', 'Australian Dollar'],
   ['MYR', 'RM', 'Malaysian Ringgit'],
   ['SGD', 'S$', 'Singapore Dollar'],
   ['USD', 'US$', 'US Dollar'],
-  ['GBP', '£', 'British Pound'],
+  ['GBP', 'Â£', 'British Pound'],
   ['CAD', 'C$', 'Canadian Dollar'],
   ['NZD', 'NZ$', 'New Zealand Dollar'],
-  ['AED', 'د.إ', 'UAE Dirham'],
-  ['SAR', '﷼', 'Saudi Riyal'],
-  ['QAR', '﷼', 'Qatari Riyal'],
+  ['AED', 'Ø¯.Ø¥', 'UAE Dirham'],
+  ['SAR', 'ï·¼', 'Saudi Riyal'],
+  ['QAR', 'ï·¼', 'Qatari Riyal'],
   ['HKD', 'HK$', 'Hong Kong Dollar'],
-  ['CNY', '¥', 'Chinese Yuan'],
+  ['CNY', 'Â¥', 'Chinese Yuan'],
   ['CHF', 'CHF', 'Swiss Franc'],
   ['ZAR', 'R', 'South African Rand'],
-  ['THB', '฿', 'Thai Baht'],
-  ['PHP', '₱', 'Philippine Peso'],
+  ['THB', 'à¸¿', 'Thai Baht'],
+  ['PHP', 'â‚±', 'Philippine Peso'],
   ['IDR', 'Rp', 'Indonesian Rupiah'],
   ['SEK', 'kr', 'Swedish Krona'],
   ['NOK', 'kr', 'Norwegian Krone'],
   ['DKK', 'kr', 'Danish Krone'],
   ['MXN', '$', 'Mexican Peso'],
   ['BRL', 'R$', 'Brazilian Real'],
-  ['TRY', '₺', 'Turkish Lira'],
-  ['RUB', '₽', 'Russian Ruble'],
-  ['PLN', 'zł', 'Polish Zloty'],
+  ['TRY', 'â‚º', 'Turkish Lira'],
+  ['RUB', 'â‚½', 'Russian Ruble'],
+  ['PLN', 'zÅ‚', 'Polish Zloty'],
   ['LKR', 'Rs', 'Sri Lankan Rupee'],
-  ['PKR', '₨', 'Pakistani Rupee'],
-  ['BDT', '৳', 'Bangladeshi Taka'],
-  ['NPR', 'रू', 'Nepalese Rupee'],
-  ['EGP', '£', 'Egyptian Pound'],
-  ['NGN', '₦', 'Nigerian Naira'],
+  ['PKR', 'â‚¨', 'Pakistani Rupee'],
+  ['BDT', 'à§³', 'Bangladeshi Taka'],
+  ['NPR', 'à¤°à¥‚', 'Nepalese Rupee'],
+  ['EGP', 'Â£', 'Egyptian Pound'],
+  ['NGN', 'â‚¦', 'Nigerian Naira'],
   ['KES', 'KSh', 'Kenyan Shilling'],
-  ['JPY', '¥', 'Japanese Yen'],
-  ['KRW', '₩', 'South Korean Won'],
-  ['VND', '₫', 'Vietnamese Dong'],
+  ['JPY', 'Â¥', 'Japanese Yen'],
+  ['KRW', 'â‚©', 'South Korean Won'],
+  ['VND', 'â‚«', 'Vietnamese Dong'],
   ['CLP', '$', 'Chilean Peso'],
   ['ISK', 'kr', 'Icelandic Krona'],
   ['XAF', 'FCFA', 'Central African CFA Franc'],
   ['XOF', 'CFA', 'West African CFA Franc'],
-  ['XPF', '₣', 'CFP Franc'],
+  ['XPF', 'â‚£', 'CFP Franc'],
   ['RWF', 'FRw', 'Rwandan Franc'],
   ['UGX', 'USh', 'Ugandan Shilling'],
-  ['KWD', 'د.ك', 'Kuwaiti Dinar'],
-  ['BHD', '.د.ب', 'Bahraini Dinar'],
-  ['OMR', '﷼', 'Omani Rial'],
-  ['JOD', 'د.ا', 'Jordanian Dinar'],
-  ['IQD', 'ع.د', 'Iraqi Dinar'],
-  ['LYD', 'ل.د', 'Libyan Dinar'],
-  ['TND', 'د.ت', 'Tunisian Dinar'],
+  ['KWD', 'Ø¯.Ùƒ', 'Kuwaiti Dinar'],
+  ['BHD', '.Ø¯.Ø¨', 'Bahraini Dinar'],
+  ['OMR', 'ï·¼', 'Omani Rial'],
+  ['JOD', 'Ø¯.Ø§', 'Jordanian Dinar'],
+  ['IQD', 'Ø¹.Ø¯', 'Iraqi Dinar'],
+  ['LYD', 'Ù„.Ø¯', 'Libyan Dinar'],
+  ['TND', 'Ø¯.Øª', 'Tunisian Dinar'],
   ['AOA', 'Kz', 'Angolan Kwanza'],
   ['BIF', 'FBu', 'Burundian Franc'],
   ['BWP', 'P', 'Botswana Pula'],
   ['CDF', 'FC', 'Congolese Franc'],
   ['CVE', 'Esc', 'Cape Verdean Escudo'],
   ['DJF', 'Fdj', 'Djiboutian Franc'],
-  ['DZD', 'د.ج', 'Algerian Dinar'],
+  ['DZD', 'Ø¯.Ø¬', 'Algerian Dinar'],
   ['ERN', 'Nfk', 'Eritrean Nakfa'],
   ['ETB', 'Br', 'Ethiopian Birr'],
-  ['GHS', 'GH₵', 'Ghanaian Cedi'],
+  ['GHS', 'GHâ‚µ', 'Ghanaian Cedi'],
   ['GMD', 'D', 'Gambian Dalasi'],
   ['GNF', 'FG', 'Guinean Franc'],
   ['KMF', 'CF', 'Comorian Franc'],
   ['LRD', 'L$', 'Liberian Dollar'],
   ['LSL', 'L', 'Lesotho Loti'],
-  ['MAD', 'د.م.', 'Moroccan Dirham'],
+  ['MAD', 'Ø¯.Ù….', 'Moroccan Dirham'],
   ['MGA', 'Ar', 'Malagasy Ariary'],
   ['MRU', 'UM', 'Mauritanian Ouguiya'],
   ['MUR', 'Rs', 'Mauritian Rupee'],
@@ -133,22 +132,22 @@ const CURRENCY_CATALOG = [
   ['MZN', 'MT', 'Mozambican Metical'],
   ['NAD', 'N$', 'Namibian Dollar'],
   ['SCR', 'SR', 'Seychellois Rupee'],
-  ['SDG', 'ج.س.', 'Sudanese Pound'],
-  ['SHP', 'SH£', 'Saint Helena Pound'],
+  ['SDG', 'Ø¬.Ø³.', 'Sudanese Pound'],
+  ['SHP', 'SHÂ£', 'Saint Helena Pound'],
   ['SLE', 'Le', 'Sierra Leonean Leone'],
   ['SOS', 'Sh.So.', 'Somali Shilling'],
   ['SSP', 'SSP', 'South Sudanese Pound'],
-  ['STN', 'Db', 'São Tomé and Príncipe Dobra'],
+  ['STN', 'Db', 'SÃ£o TomÃ© and PrÃ­ncipe Dobra'],
   ['SZL', 'E', 'Swazi Lilangeni'],
   ['TZS', 'TSh', 'Tanzanian Shilling'],
   ['ZMW', 'ZK', 'Zambian Kwacha'],
   ['ZWG', 'ZiG', 'Zimbabwe Gold'],
-  ['AFN', '؋', 'Afghan Afghani'],
+  ['AFN', 'Ø‹', 'Afghan Afghani'],
   ['ALL', 'Lek', 'Albanian Lek'],
-  ['AMD', '֏', 'Armenian Dram'],
+  ['AMD', 'Ö', 'Armenian Dram'],
   ['ARS', 'AR$', 'Argentine Peso'],
   ['AWG', 'Afl.', 'Aruban Florin'],
-  ['AZN', '₼', 'Azerbaijani Manat'],
+  ['AZN', 'â‚¼', 'Azerbaijani Manat'],
   ['BAM', 'KM', 'Bosnia-Herzegovina Convertible Mark'],
   ['BBD', 'BB$', 'Barbadian Dollar'],
   ['BMD', 'BM$', 'Bermudan Dollar'],
@@ -159,57 +158,57 @@ const CURRENCY_CATALOG = [
   ['BYN', 'Br', 'Belarusian Ruble'],
   ['BZD', 'BZ$', 'Belize Dollar'],
   ['COP', 'CO$', 'Colombian Peso'],
-  ['CRC', '₡', 'Costa Rican Colón'],
+  ['CRC', 'â‚¡', 'Costa Rican ColÃ³n'],
   ['CUP', 'CU$', 'Cuban Peso'],
-  ['CZK', 'Kč', 'Czech Koruna'],
+  ['CZK', 'KÄ', 'Czech Koruna'],
   ['DOP', 'DO$', 'Dominican Peso'],
   ['FJD', 'FJ$', 'Fijian Dollar'],
-  ['FKP', 'FK£', 'Falkland Islands Pound'],
-  ['GEL', '₾', 'Georgian Lari'],
-  ['GIP', 'GI£', 'Gibraltar Pound'],
+  ['FKP', 'FKÂ£', 'Falkland Islands Pound'],
+  ['GEL', 'â‚¾', 'Georgian Lari'],
+  ['GIP', 'GIÂ£', 'Gibraltar Pound'],
   ['GTQ', 'Q', 'Guatemalan Quetzal'],
   ['GYD', 'GY$', 'Guyanaese Dollar'],
   ['HNL', 'L', 'Honduran Lempira'],
   ['HTG', 'G', 'Haitian Gourde'],
   ['HUF', 'Ft', 'Hungarian Forint'],
-  ['ILS', '₪', 'Israeli New Shekel'],
-  ['IRR', '﷼', 'Iranian Rial'],
+  ['ILS', 'â‚ª', 'Israeli New Shekel'],
+  ['IRR', 'ï·¼', 'Iranian Rial'],
   ['JMD', 'JM$', 'Jamaican Dollar'],
-  ['KGS', '⃀', 'Kyrgystani Som'],
-  ['KHR', '៛', 'Cambodian Riel'],
+  ['KGS', 'âƒ€', 'Kyrgystani Som'],
+  ['KHR', 'áŸ›', 'Cambodian Riel'],
   ['KYD', 'KY$', 'Cayman Islands Dollar'],
-  ['KZT', '₸', 'Kazakhstani Tenge'],
-  ['LAK', '₭', 'Laotian Kip'],
-  ['LBP', 'L£', 'Lebanese Pound'],
+  ['KZT', 'â‚¸', 'Kazakhstani Tenge'],
+  ['LAK', 'â‚­', 'Laotian Kip'],
+  ['LBP', 'LÂ£', 'Lebanese Pound'],
   ['MDL', 'L', 'Moldovan Leu'],
-  ['MKD', 'ден', 'Macedonian Denar'],
+  ['MKD', 'Ð´ÐµÐ½', 'Macedonian Denar'],
   ['MMK', 'K', 'Myanmar Kyat'],
-  ['MNT', '₮', 'Mongolian Tugrik'],
+  ['MNT', 'â‚®', 'Mongolian Tugrik'],
   ['MOP', 'MOP$', 'Macanese Pataca'],
   ['MVR', 'Rf', 'Maldivian Rufiyaa'],
-  ['NIO', 'NIO', 'Nicaraguan Córdoba'],
+  ['NIO', 'NIO', 'Nicaraguan CÃ³rdoba'],
   ['PEN', 'S/', 'Peruvian Sol'],
   ['PGK', 'K', 'Papua New Guinean Kina'],
-  ['PYG', '₲', 'Paraguayan Guarani'],
+  ['PYG', 'â‚²', 'Paraguayan Guarani'],
   ['RON', 'lei', 'Romanian Leu'],
   ['RSD', 'din.', 'Serbian Dinar'],
   ['SBD', 'SB$', 'Solomon Islands Dollar'],
   ['SRD', 'SR$', 'Surinamese Dollar'],
-  ['SYP', 'S£', 'Syrian Pound'],
+  ['SYP', 'SÂ£', 'Syrian Pound'],
   ['TJS', 'SM', 'Tajikistani Somoni'],
   ['TMT', 'm', 'Turkmenistani Manat'],
-  ['TOP', 'T$', 'Tongan Paʻanga'],
+  ['TOP', 'T$', 'Tongan PaÊ»anga'],
   ['TTD', 'TT$', 'Trinidad & Tobago Dollar'],
   ['TWD', 'NT$', 'New Taiwan Dollar'],
-  ['UAH', '₴', 'Ukrainian Hryvnia'],
+  ['UAH', 'â‚´', 'Ukrainian Hryvnia'],
   ['UYU', 'UY$', 'Uruguayan Peso'],
   ['UZS', 'UZS', 'Uzbekistani Som'],
-  ['VES', 'Bs.', 'Venezuelan Bolívar'],
+  ['VES', 'Bs.', 'Venezuelan BolÃ­var'],
   ['VUV', 'VT', 'Vanuatu Vatu'],
   ['WST', 'WS$', 'Samoan Tala'],
   ['XCD', 'EC$', 'East Caribbean Dollar'],
   ['XCG', 'Cg.', 'Caribbean guilder'],
-  ['YER', '﷼', 'Yemeni Rial'],
+  ['YER', 'ï·¼', 'Yemeni Rial'],
 ].map(([code, symbol, name]) => ({ code, symbol, name }))
 
 const CURRENCY_SEED = {
@@ -366,7 +365,7 @@ export function CurrencySettings() {
     toast?.(
       synced
         ? 'Currency settings saved'
-        : 'Currency settings could not sync to the server — saved on this device only',
+        : 'Currency settings could not sync to the server â€” saved on this device only',
     )
   }
 
@@ -394,7 +393,7 @@ export function CurrencySettings() {
               <span className="set-currency-symbol">{baseRow.symbol}</span>
               <div>
                 <strong>{baseRow.name}</strong>
-                <span>Base currency · amounts shown as {baseRow.symbol}1,250.00</span>
+                <span>Base currency Â· amounts shown as {baseRow.symbol}1,250.00</span>
               </div>
             </div>
           )}
@@ -434,7 +433,7 @@ export function CurrencySettings() {
                 </span>
                 <div className="set-currency-name">
                   <strong>{row.code}</strong>
-                  <span className="set-currency-sep">—</span>
+                  <span className="set-currency-sep">â€”</span>
                   <span>{row.name}</span>
                   {isBase && <Badge tone="cyan">Default</Badge>}
                 </div>
@@ -454,7 +453,7 @@ export function CurrencySettings() {
 }
 
 /* ============================================================
-   C. Payroll – PF & ESI
+   C. Payroll â€“ PF & ESI
    ============================================================ */
 
 const PAYROLL_SEED = {
@@ -490,13 +489,13 @@ export function PayrollSettings() {
     toast?.(
       synced
         ? 'Payroll settings saved'
-        : 'Payroll settings could not sync to the server — saved on this device only',
+        : 'Payroll settings could not sync to the server â€” saved on this device only',
     )
   }
 
   return (
     <SetPage
-      title="Payroll – PF & ESI"
+      title="Payroll â€“ PF & ESI"
       subtitle="Statutory contributions, overtime and salary rules for your payroll runs."
       actions={
         <button type="button" className="set-btn is-primary" onClick={save}>
@@ -553,7 +552,7 @@ export function PayrollSettings() {
         <div className="set-stack">
           <Field
             label="A day's pay is the month's salary divided by"
-            hint="Example: ₹26,000 a month at 26 working days pays ₹1,000 for a full day."
+            hint="Example: â‚¹26,000 a month at 26 working days pays â‚¹1,000 for a full day."
           >
             <SelectInput
               value={draft.divisor}
@@ -587,7 +586,7 @@ export function PayrollSettings() {
       <Card title="Late arrival penalty" subtitle="Applied when an employee arrives late more often than allowed.">
         <Grid cols={2}>
           <Field label="Amount per late day">
-            <InputGroup prefix="₹">
+            <InputGroup prefix="â‚¹">
               <NumberInput min="0" value={draft.lateAmount} onChange={(event) => set('lateAmount', Number(event.target.value))} />
             </InputGroup>
           </Field>
@@ -863,7 +862,7 @@ export function PaymentDeliveryTerms() {
                       </span>
                     ) : (
                       <span className="set-dash" aria-label="Not default">
-                        —
+                        â€”
                       </span>
                     )}
                   </td>
@@ -1023,7 +1022,7 @@ export function Troubleshoot() {
       const stamp = formatScanTime(new Date())
       setSaved({ lastScan: stamp, scans: (saved.scans || 0) + 1 })
       setRunning(false)
-      toast?.('Health check complete — 14 checks passed, no issues found')
+      toast?.('Health check complete â€” 14 checks passed, no issues found')
     }, 450)
   }
 
@@ -1063,7 +1062,7 @@ export function Troubleshoot() {
                 }
               >
                 <div className="set-check-result">
-                  <CheckCircleIcon size={16} /> No problems found — all records checked are healthy.
+                  <CheckCircleIcon size={16} /> No problems found â€” all records checked are healthy.
                 </div>
               </Accordion>
             )
@@ -1217,7 +1216,7 @@ export function TerminologySettings() {
 
   const resetDefaults = () => {
     setDraft({ preset: 'generic', values: clone(TERMINOLOGY_DEFAULTS) })
-    toast?.('Terminology reset to generic defaults — save to apply')
+    toast?.('Terminology reset to generic defaults â€” save to apply')
   }
 
   const save = async () => {
@@ -1228,7 +1227,7 @@ export function TerminologySettings() {
     toast?.(
       synced
         ? 'Terminology saved'
-        : 'Terminology could not sync to the server — saved on this device only',
+        : 'Terminology could not sync to the server â€” saved on this device only',
     )
   }
 
@@ -1238,9 +1237,6 @@ export function TerminologySettings() {
       subtitle="Rename the common records in Laabam so they match the words your team uses every day."
       actions={
         <>
-          <button type="button" className="set-link set-tutorial-link" onClick={() => setTutorialOpen(true)}>
-            <PlayCircleIcon size={16} /> Watch Tutorial
-          </button>
           <button type="button" className="set-btn is-primary" onClick={save}>
             Save Terminology
           </button>
@@ -1487,13 +1483,13 @@ export function ServiceLocations() {
     toast?.(
       synced
         ? `${name} ${isEdit ? 'updated' : 'added'}`
-        : `${name} ${isEdit ? 'updated' : 'added'} on this device only — server sync failed`,
+        : `${name} ${isEdit ? 'updated' : 'added'} on this device only â€” server sync failed`,
     )
   }
 
   const remove = async (loc) => {
     const synced = await setLocations(locations.filter((item) => item.id !== loc.id))
-    toast?.(synced ? `${loc.name} deleted` : `${loc.name} deleted on this device only — server sync failed`)
+    toast?.(synced ? `${loc.name} deleted` : `${loc.name} deleted on this device only â€” server sync failed`)
   }
 
   if (view === 'form') {
@@ -1503,7 +1499,7 @@ export function ServiceLocations() {
         subtitle="Add test centers, pickup points, or office locations."
         actions={
           <button type="button" className="set-btn is-ghost" onClick={closeForm}>
-            ← Back
+            â† Back
           </button>
         }
       >
@@ -1749,8 +1745,8 @@ export function ServiceLocations() {
                     </td>
                     <td>{loc.type}</td>
                     <td>
-                      <div>{[loc.phoneCode, loc.phone].filter(Boolean).join(' ') || '—'}</div>
-                      <div className="set-cell-sub">{loc.email || '—'}</div>
+                      <div>{[loc.phoneCode, loc.phone].filter(Boolean).join(' ') || 'â€”'}</div>
+                      <div className="set-cell-sub">{loc.email || 'â€”'}</div>
                     </td>
                     <td>
                       <Badge tone={loc.active !== false ? 'green' : 'neutral'}>{loc.active !== false ? 'Active' : 'Inactive'}</Badge>
@@ -1983,7 +1979,7 @@ export function ChangeHistory() {
               onClick={() => {
                 const count = filterAuditEntries(entries, draft).length
                 setApplied(draft)
-                toast?.(`Filters applied — ${count} record${count === 1 ? '' : 's'} shown`)
+                toast?.(`Filters applied â€” ${count} record${count === 1 ? '' : 's'} shown`)
               }}
             >
               Apply
@@ -2021,7 +2017,7 @@ export function ChangeHistory() {
                       </td>
                       <td>
                         <div className="set-cell-main">{entry.userName}</div>
-                        <div className="set-cell-sub">{entry.userEmail || '—'}</div>
+                        <div className="set-cell-sub">{entry.userEmail || 'â€”'}</div>
                       </td>
                       <td>
                         <Badge tone={entry.action === 'Created' ? 'green' : entry.action === 'Blocked' ? 'red' : 'cyan'}>{entry.action}</Badge>
@@ -2072,7 +2068,7 @@ export function ChangeHistory() {
             </div>
             <div>
               <span>Email</span>
-              <strong>{viewing.userEmail || '—'}</strong>
+              <strong>{viewing.userEmail || 'â€”'}</strong>
             </div>
             <div>
               <span>Action</span>
@@ -2081,7 +2077,7 @@ export function ChangeHistory() {
             <div>
               <span>Record</span>
               <strong>
-                {viewing.recordId} · {viewing.recordType}
+                {viewing.recordId} Â· {viewing.recordType}
               </strong>
             </div>
             <div>
@@ -2187,8 +2183,8 @@ export function AiDrafts() {
             </div>
           </div>
           <Grid cols={2}>
-            <Field label="Up to this value — anything larger waits here for approval" hint="Drafts above this amount always need a manual approval on this page.">
-              <InputGroup prefix="₹">
+            <Field label="Up to this value â€” anything larger waits here for approval" hint="Drafts above this amount always need a manual approval on this page.">
+              <InputGroup prefix="â‚¹">
                 <NumberInput
                   min="0"
                   value={draft.limit}

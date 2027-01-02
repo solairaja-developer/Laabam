@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import {
   ADJUSTMENT_REASONS,
   INDIAN_STATES,
@@ -66,7 +66,7 @@ export function CreateStockAdjustmentView({ products, units, onSave, onCancel })
       <PageHeader
         title="Create Stock Adjustment"
         subtitle="Adjust stock levels for multiple products at once"
-        backLabel="← BACK"
+        backLabel="â† BACK"
         onBack={onCancel}
       />
 
@@ -82,7 +82,7 @@ export function CreateStockAdjustmentView({ products, units, onSave, onCancel })
                   setReason('')
                 }}
               >
-                ↑ Stock In
+                â†‘ Stock In
               </button>
               <button
                 type="button"
@@ -92,7 +92,7 @@ export function CreateStockAdjustmentView({ products, units, onSave, onCancel })
                   setReason('')
                 }}
               >
-                ↓ Stock Out
+                â†“ Stock Out
               </button>
             </div>
           </FormField>
@@ -316,9 +316,6 @@ export function StockOverviewView({ products, brands, units, onNavigate, toast }
         subtitle="Monitor real-time stock quantities, alerts, and total valuation."
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <button type="button" className="set-btn set-btn-ghost" onClick={() => setShowFilters((p) => !p)}>
               {showFilters ? 'Hide Filters' : 'Show Filters'}
             </button>
@@ -349,7 +346,7 @@ export function StockOverviewView({ products, brands, units, onNavigate, toast }
         <StatCard label="Negative" value={stats.neg} />
         <StatCard label="Overstocked" value={stats.over} />
         <StatCard label="Orphaned" value={stats.orphaned} />
-        <StatCard label="Total Stock Value" value={`₹${stats.totalVal.toLocaleString('en-IN')}`} />
+        <StatCard label="Total Stock Value" value={`â‚¹${stats.totalVal.toLocaleString('en-IN')}`} />
       </StatGrid>
 
       <div className="prd-card">
@@ -443,7 +440,7 @@ export function StockOverviewView({ products, brands, units, onNavigate, toast }
                         }
                       />
                     </td>
-                    <td>₹{val.toFixed(2)}</td>
+                    <td>â‚¹{val.toFixed(2)}</td>
                   </tr>
                 )
               })}
@@ -516,9 +513,6 @@ export function StockAdjustmentsListView({ adjustments, products, onNavigate, on
         subtitle="Audit log of manual stock increases and decreases."
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <button
               type="button"
               className="set-btn set-btn-ghost"
@@ -732,9 +726,6 @@ export function WarehousesView({ warehouses, locations = [], onSave, onDelete })
         subtitle="Manage your warehouse locations and storage facilities"
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <button type="button" className="set-btn set-btn-primary" onClick={openCreate}>
               <PlusIcon size={15} /> Add Warehouse
             </button>
@@ -1063,9 +1054,6 @@ export function StockByBranchView({ products, warehouses, categories, toast }) {
         subtitle="View stock levels across warehouse branches."
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <SelectInput
               value={groupBy}
               onChange={(e) => setGroupBy(e.target.value)}
@@ -1505,17 +1493,12 @@ export function InventoryValuationView({ products, categories }) {
       <PageHeader
         title="Inventory Valuation"
         subtitle="Cost valuation by category and individual product."
-        actions={
-          <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-            Watch Tutorial
-          </button>
-        }
       />
 
       <SearchInput value={search} onChange={setSearch} placeholder="Search products..." />
 
       <StatGrid cols={4}>
-        <StatCard label="Total Inventory Value" value={`₹${totalValue.toLocaleString('en-IN')}`} />
+        <StatCard label="Total Inventory Value" value={`â‚¹${totalValue.toLocaleString('en-IN')}`} />
         <StatCard label="Total Items" value={filtered.length} />
         <StatCard label="Reorder Needed" value={reorderNeeded} />
         <StatCard label="Zero Stock" value={zeroStock} />
@@ -1546,7 +1529,7 @@ export function InventoryValuationView({ products, categories }) {
                     <td>{row.products}</td>
                     <td>{row.stock}</td>
                     <td>{row.toReorder}</td>
-                    <td>₹{row.value.toFixed(2)}</td>
+                    <td>â‚¹{row.value.toFixed(2)}</td>
                     <td>{share}%</td>
                   </tr>
                 )
@@ -1582,8 +1565,8 @@ export function InventoryValuationView({ products, categories }) {
                     </td>
                     <td>{p.sku || '-'}</td>
                     <td>{qty}</td>
-                    <td>₹{avg.toFixed(2)}</td>
-                    <td>₹{(qty * avg).toFixed(2)}</td>
+                    <td>â‚¹{avg.toFixed(2)}</td>
+                    <td>â‚¹{(qty * avg).toFixed(2)}</td>
                     <td>
                       <StatusPill active trueLabel={needs ? 'Reorder' : 'OK'} tone={needs ? 'amber' : 'green'} />
                     </td>
@@ -1608,7 +1591,7 @@ export function InventoryValuationView({ products, categories }) {
         onClose={() => setTutorialOpen(false)}
         title="Inventory Valuation Guide"
         steps={[
-          'Total Inventory Value sums Qty on Hand × Average Cost across products.',
+          'Total Inventory Value sums Qty on Hand Ã— Average Cost across products.',
           'Review Value by Category to see stock concentration.',
         ]}
       />
@@ -1644,11 +1627,6 @@ export function ReorderAlertsView({ products, units, onUpdateReorder, toast }) {
       <PageHeader
         title="Reorder Alerts"
         subtitle="Items currently at or below their minimum reorder threshold."
-        actions={
-          <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-            Watch Tutorial
-          </button>
-        }
       />
 
       <div className="prd-card">
@@ -1728,7 +1706,7 @@ export function ReorderAlertsView({ products, units, onUpdateReorder, toast }) {
       <Modal
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        title={`Edit Reorder Settings — ${editing?.name || ''}`}
+        title={`Edit Reorder Settings â€” ${editing?.name || ''}`}
         footer={
           <>
             <button type="button" className="set-btn set-btn-ghost" onClick={() => setEditing(null)}>
@@ -1789,11 +1767,6 @@ export function BatchStockReportView({ onOpenInventorySettings }) {
       <PageHeader
         title="Batch Stock Report"
         subtitle="Track batch numbers, manufacturing dates, and expiry dates."
-        actions={
-          <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-            Watch Tutorial
-          </button>
-        }
       />
 
       <div className="prd-card">
@@ -1809,7 +1782,7 @@ export function BatchStockReportView({ onOpenInventorySettings }) {
               className="set-btn set-btn-primary"
               onClick={onOpenInventorySettings}
             >
-              Open Settings → Inventory
+              Open Settings â†’ Inventory
             </button>
           </div>
         </div>
@@ -1820,7 +1793,7 @@ export function BatchStockReportView({ onOpenInventorySettings }) {
         onClose={() => setTutorialOpen(false)}
         title="Batch Stock Report Guide"
         steps={[
-          'Click Open Settings → Inventory to enable Batch Tracking.',
+          'Click Open Settings â†’ Inventory to enable Batch Tracking.',
           'Once enabled, batch numbers and expiry dates appear in this report.',
         ]}
       />

@@ -20,7 +20,45 @@ lb/
 │   ├── public/                      # static assets (LB favicon.svg)
 │   ├── src/
 │   │   ├── api/auth.js              # fetch wrapper, token + active-company storage, auth/company API
+│   │   ├── api/products.js          # products & catalogue bootstrap API
+│   │   ├── api/purchases.js         # purchase documents bootstrap + CRUD API
+│   │   ├── api/payroll.js           # payroll documents bootstrap + CRUD API
 │   │   ├── components/
+│   │   │   ├── payroll/             # Payroll / HR / Attendance / Recruitment / Compliance module
+│   │   │   │   ├── PayrollModule.jsx       # orchestrator, bootstrap, editors/modals, payroll run & payment-slip sync
+│   │   │   │   ├── payrollData.js          # options, defaults, salary/CTC calculations, type mappings, CSV helpers
+│   │   │   │   ├── payrollUi.jsx           # shared fields, cards, modals, forms, tutorial, tables
+│   │   │   │   ├── payroll.css             # `.pay-*` styles (dark + light)
+│   │   │   │   ├── payrollLists.jsx        # list views for all payroll entities + employee CSV import
+│   │   │   │   ├── payrollFormsCore.jsx    # Employee, Department, Designation, Work Shift, Shift Request, Promotion, Transfer
+│   │   │   │   ├── payrollFormsPay.jsx     # Salary Component, Salary Structure, Run Payroll, Salary Payment, Advance, Earnings
+│   │   │   │   ├── payrollFormsCompliance.jsx # Principal Employer, Work Order, Workers Comp Policy, Tax Form
+│   │   │   │   ├── payrollFormsRecruit.jsx # Job Opening, Applicant, Application, Interview, stage modal
+│   │   │   │   ├── payrollLeaveModals.jsx  # Leave Type, Leave Allocation, Apply Leave, Holiday modals
+│   │   │   │   ├── payrollPayrollViews.jsx # Salary Payments & Slips, Statutory Payments, PF & ESIC Returns, Attendance, Bulk Mark
+│   │   │   │   ├── payrollHrViews.jsx      # Biometric Devices, Kanban Board, Recruitment Stages, Interview Calendar, Notification Preferences
+│   │   │   │   └── payrollReports.jsx      # seven payroll reports + CSV/XLSX/PDF/print exports
+│   │   │   ├── purchase/            # Purchase module (documents, billing and reports)
+│   │   │   │   ├── PurchaseModule.jsx    # orchestrator, bootstrap loading, save/delete handlers
+│   │   │   │   ├── purchaseData.js       # options, draft factories, calculations, formatting
+│   │   │   │   ├── purchaseUi.jsx        # shared fields, searchable selects, multi-select, header, summary
+│   │   │   │   ├── purchase.css          # `.pur-*` styles (dark + light)
+│   │   │   │   ├── RequisitionForm.jsx   # Purchase Requisition
+│   │   │   │   ├── RfqForm.jsx           # Request for Quotation
+│   │   │   │   ├── QuotationForm.jsx     # Vendor Quotation
+│   │   │   │   ├── ComparisonView.jsx    # Quotation Comparison
+│   │   │   │   ├── PurchaseOrderForm.jsx # Purchase Order
+│   │   │   │   ├── GrnForm.jsx           # Goods Received Note
+│   │   │   │   ├── ReturnForm.jsx        # Purchase Return
+│   │   │   │   ├── BillForm.jsx          # Bills
+│   │   │   │   ├── DebitNoteForm.jsx     # Debit Notes
+│   │   │   │   ├── RecurringBillsView.jsx # Recurring Bills
+│   │   │   │   ├── PaymentForm.jsx       # Purchase Payments
+│   │   │   │   ├── ImportDocumentView.jsx # Import a Document
+│   │   │   │   ├── ReportsView.jsx       # Purchase Reports (M-T)
+│   │   │   │   ├── purchaseList.jsx      # Shared list-first layout + file dropzone
+│   │   │   │   ├── purchaseReports.js     # Report aggregation helpers
+│   │   │   │   └── reportExport.js        # Client-side CSV / XLSX / landscape PDF / print helpers
 │   │   │   ├── AuthPage.jsx         # split layout with Sign in / Create account tabs
 │   │   │   ├── LoginForm.jsx
 │   │   │   ├── RegisterForm.jsx     # full name, email, password + strength meter
@@ -69,11 +107,16 @@ lb/
 │   ├── src/
 │   │   ├── index.js                 # app entry, health check, error handler
 │   │   ├── config.js                # env loading
-│   │   ├── db.js                    # SQL Server pool (Windows auth) + tables, migration, slug index
+│   │   ├── db.js                    # SQL Server pool + tables, migration, slug index
+│   │   ├── purchaseSchema.js        # dbo.PurchaseDocuments table/index bootstrap
+│   │   ├── payrollSchema.js         # dbo.PayrollDocuments table/index bootstrap
 │   │   ├── slug.js                  # company name → URL-friendly slug
 │   │   ├── middleware/auth.js       # JWT verification
 │   │   └── routes/
 │   │       ├── auth.js              # register / login / me
+│   │       ├── products.js          # per-company products & catalogue bootstrap
+│   │       ├── purchases.js         # purchase documents bootstrap + CRUD
+│   │       ├── payroll.js           # 30 payroll/HR entities bootstrap + CRUD, numbering, validation
 │   │       └── company.js           # GET/POST/PUT /api/company + per-company settings routes
 │   ├── .env                         # local settings (not committed)
 │   ├── .env.example
@@ -176,9 +219,9 @@ Full-screen page opened from **Switch Company**:
 
 ### Dashboard workspace
 
-- Icon rail: Favourites, Dashboard, **Sales** (invoices), Purchases, Customers, Expenses,
-  Calculator, Products, Settings, plus Profile and Help at the bottom (becomes a slide-in drawer
-  with backdrop ≤900px; collapsible on desktop).
+- Icon rail: Favourites, Dashboard, **Sales** (invoices), Purchases, **Payroll**, Customers,
+  Expenses, Calculator, Products, Settings, plus Profile and Help at the bottom (becomes a
+  slide-in drawer with backdrop ≤900px; collapsible on desktop).
 - **Fly-out menu panel** — clicking any rail icon opens a second sidebar panel next to the rail
   (Laabam-style): header with section icon, title and close (X), `Search menu...` box, grouped
   menu items with icons and an active-item highlight, and `Quick actions` with `+` items.
@@ -189,8 +232,28 @@ Full-screen page opened from **Switch Company**:
     Create Invoice); items marked with a star can be pinned.
   - **Dashboard** — Overview, Reports (Sales Report, Purchase Report, Profit & Loss, Cash Flow)
     and quick actions.
-  - **Purchases, Customers, Expenses, Products** — Dashboard item, section documents/parties/
-    catalogue and quick actions.
+  - **Purchases** - grouped as **Dashboard** (Dashboard), **Requisitions** (Purchase
+    Requisitions), **Sourcing** (Requests for Quotation, Vendor Quotations, Quotation
+    Comparison), **Orders** (Purchase Orders), **Receiving** (Goods Received Notes, Purchase
+    Returns), **Bills** (Bills, Recurring Bills, Import a Document), **Payments** (Purchase
+    Payments), **Adjustments** (Debit Notes) and **Reports** (Purchase Report, Purchase by
+    Product, Purchase by Vendor, Purchase By Branch, Expense By Vendor, Expense by Employee,
+    Vendor Outstanding, Vendor Advances). **Quick actions** is pinned at the bottom of the
+    panel (the menu groups scroll above it) with New Requisition, New RFQ, New Purchase Order,
+    New GRN and New Bill, each opening its New form directly.
+  - **Payroll** — grouped as **Dashboard**, **People & Organisation** (Employees, Departments,
+    Designations, Work Shifts, Shift Requests, Promotions, Transfers), **Payroll** (Salary
+    Components, Salary Structures, Run Payroll, Salary Payments & Slips, Salary Advances,
+    Earnings Details, Statutory Payments, PF & ESIC Returns), **Attendance** (Attendance
+    Overview, Bulk Mark Attendance, Biometric Devices), **Leave & Holidays** (Leave Types, Leave
+    Allocations, Leave Applications, Holidays), **Compliance** (Principal Employers, Work
+    Orders, Workers Comp Policies, Tax Forms), **Recruitment** (Job Openings, Applicants,
+    Applications, Kanban Board, Recruitment Stages, Schedule Interview, Interview Calendar,
+    Notification Preferences) and **Reports** (Payroll Summary, Salary Register, Attendance
+    Report, Leave Report, Statutory Report, Recruitment Report, Compliance Report). Quick
+    actions: Add Employee, Run Payroll, Record Salary Payment, Apply Leave, Schedule Interview.
+  - **Customers, Expenses, Products** — Dashboard item, section documents/parties/catalogue and
+    quick actions.
   - **Calculator** — Basic Calculator (opens the calculator popup), GST Calculator, TDS
     Calculator.
   - **Settings** — the 33 settings sections themselves, grouped as I. Company,
@@ -223,10 +286,224 @@ Full-screen page opened from **Switch Company**:
   - No tutorial, trial or expiry elements — the workspace stays clean.
 - **Profile** view shows the user, the active company (name, mobile, GSTIN, financial year) and a
   log-out button. **Settings** opens the full Company Settings module (33 sections, see below).
-  Other sections (Invoices, Purchases, Customers, Expenses, Products, Bank Accounts, Journal
-  Entries, Payments, Opening Balances, Team, etc.) are styled placeholder pages for now.
+  The **Purchases**, **Payroll** and **Settings** modules and their reports are fully built (see
+  below); remaining sections (Invoices, Customers, Expenses, Bank Accounts, Journal Entries,
+  Payments, Opening Balances, Team, etc.) are styled placeholder pages for now.
 - The active company and session survive refresh: the last selected company id is stored in
   `localStorage` and falls back to the user's first company if it no longer exists.
+
+### Purchase module
+
+All purchase views live under the **Purchases** rail icon. The fly-out is grouped as
+**Dashboard**, **Requisitions**, **Sourcing**, **Orders**, **Receiving**, **Bills**, **Payments**,
+**Adjustments** and **Reports**; its menu body scrolls while **Quick actions** stays fixed at the
+bottom with **New Requisition**, **New RFQ**, **New Purchase Order**, **New GRN** and **New Bill**,
+each opening the matching New form directly.
+
+Every New form shows a reference-style header mask (`PR-XXXXXX`, `RFQ-XXXXXX`, `PO-XXXX`,
+`GRN-XXXXXX`, `BILL-XXXXXX`) with a "number auto-assigned on save" subtitle (or "Create a new
+bill" for bills); the server allocates the real `PREFIX-0001` number on first save and the saved
+number is shown afterwards. Forms include inline validation errors, searchable product/vendor
+pickers, live currency calculations, a sticky summary footer and Cancel / primary save actions.
+Documents are saved per user + active company (`X-Company-Id`) to SQL Server
+(`dbo.PurchaseDocuments`), survive reloads, and sync through `/api/purchases`. Lists keep their
+search/filter toolbar, KPI cards, real-data tables and empty states, and open saved records for
+editing with a **Back** button.
+
+- **Purchase Requisition** (`New Purchase Requisition #`, mask `PR-XXXXXX`) — `AI Scan`, `Cancel`,
+  `Create Requisition`; Requested By (defaults to the signed-in user), Department, Priority,
+  Required Date, Purpose, `Hide Maritime Details` toggle (Vessel Name, Voyage Number, Port of
+  Delivery) and Currency. Items toolbar `Ctrl+S Save` / `Alt+N New Row`, `Add Item`, `Sync`;
+  columns Item, Preferred Vendor, QTY / Unit, Price and Total with `Net Amount + Tax`; Notes;
+  Requisition Summary (Subtotal, Total Items, Est. Total); sticky footer
+  `Items · Qty · Est. Total`.
+- **Request for Quotation** (`New RFQ #`, mask `RFQ-XXXXXX`) — `Cancel`, `Create RFQ`; RFQ Number,
+  Title, Linked PR (autofills currency and items), Issue Date, Response Deadline, Incoterm,
+  Payment Term, Delivery Term, Currency, `Hide Maritime Details` (Vessel Name, Voyage Number,
+  Port of Delivery), Select Vendors multi-select with `Add Vendor`, Items (`Alt+N New Row`,
+  `Add Item`; Item, QTY, Unit, Target Price, Total with `Est. Amount`), Notes, RFQ Summary,
+  Terms & Conditions and sticky `Items · Qty · Est. Total` footer.
+- **Vendor Quotation** (`VQ-0001`) — read-only Quotation #, Vendor, Linked RFQ, Quotation Date,
+  Valid Until, Lead Time, Incoterm, Payment Terms, Currency, Maritime (Vessel, Voyage #, Port of
+  Delivery), Items (Item, Qty, Unit, Unit Price, Tax %, Disc %, Total), Notes & Summary
+  (Subtotal, Total Discount, Total Tax, Total Items, Grand Total).
+- **Quotation Comparison** — pick the RFQ to compare; vendor cards show Vendor Name,
+  Quotation #, price badge (Lowest Price / % Higher), Total Quote, Payment, Valid Until and
+  Status. Clicking a card activates that quote and the item table compares each product's
+  Unit, Quantity, Vendor Quote Price, Vendor Item Total and Savings against the RFQ target,
+  with a Grand Total footer.
+- **Purchase Order** (`New Purchase Order #`, mask `PO-XXXX`) — `AI Scan`, `Cancel`, `Save Order`
+  menu with **Save as Draft** ("Save without finalizing"), **Save as Pending Approval**
+  ("Pending approval") and **Save as Ready** ("Finalised — can be received or billed"); Supplier
+  / Vendor, Customer, Salesperson, Order Date, Delivery Days, Expected Delivery, Reference,
+  Payment Term, Currency, Delivery Term and `Hide Discount` toggle. Items toolbar `Ctrl+S Save` /
+  `Alt+N New Row`, `Add Item`, `Sync`; columns S.No, Item, QTY, Unit, Price, Discount and Total
+  with `Net + Tax - Disc`; Items Total excluding shipping & charges with `Add row`; Notes and
+  rich-text Terms & Conditions (Bold / Italic / Underline / lists / Clear / Code); Order Summary
+  with Subtotal, Tax, Discount (% / amount), Add Charge and Total; sticky `Items · Qty · Total`
+  footer.
+- **Goods Received Note** (`New GRN #`, mask `GRN-XXXXXX`) — `Cancel` and `Save GRN` menu
+  (**Draft**, **Inspected**, **Accepted**, **Partial**, **Rejected** with their hints). When no
+  purchase orders exist it shows `There are no purchase orders yet` with a
+  `Create a purchase order` action; otherwise Purchase Order, Received Date, Delivery Note#,
+  Warehouse and `Hide Maritime / Shipping Details` (Vessel Name, Voyage#, Port of Receipt,
+  Container#). Received Items load from the selected PO (Product, UOM, Ordered, Pending,
+  Received, Accepted, Rejected, Batch No, Expiry, Reason) with validation that
+  Accepted + Rejected ≤ Received, auto-fill of Accepted from Received, Notes, Receipt Summary
+  (Total Ordered / Received / Accepted / Rejected / Fulfillment) and sticky footer. Toolbar
+  shortcut is `Ctrl+S Save`.
+- **Purchase Return** (`PRN-0001`) — read-only Return #, Purchase order (autofills vendor,
+  items and prices), Vendor, GRN (autofills accepted quantities and item reasons), Return Date,
+  Return Reason, Credit Note #, Items (Product, Return Qty, Unit Price, Total, Reason), Notes.
+- **Bills** (`New Bill #`, mask `BILL-XXXXXX`, editable `Vendor's Bill No.`) — `AI Scan`,
+  `Cancel`, `Save Bill` menu with **Save & Record Payment** ("Save and mark as paid") and **Save
+  as Draft** ("Save without finalizing"); Vendor / Supplier, Invoice Date, Due Date, Payment
+  Term, Reference, Currency, Reverse Charge, E-Commerce GSTIN, `Show Discount` and
+  `Set Selling Price` toggles; items toolbar `Ctrl+S Save` / `Alt+N New Row`, `Add Item`, `Sync`,
+  `Import Excel`; columns S.No, Item, Qty, Unit, Price, Total with `Net Amount + Tax`; below-table
+  `Add row`, `Sync`, `Import Excel` and `Files`; Notes; Bill Summary (Subtotal, Discount % / ₹,
+  SGST + CGST, Add Charge, Round Off, Total); Attachments (up to 5 files: PDF, PNG, JPG, DOC,
+  XLS, max 10 MB); `Add payment` (Payment Notes, Amount, Mode) and `Mark as fully paid`; sticky
+  footer `Items · Qty · Tax · Total Amount · Includes SGST + CGST`. Save & Record Payment
+  creates/updates a linked Purchase Payment (defaulting to the full total when the amount is
+  blank); Save as Draft saves a Draft bill. Payment status (Draft / Unpaid / Partial / Paid /
+  Overdue) is derived from payment allocations and due dates.
+- **Recurring Bills** (`RB-0001`) — list with Vendor, Frequency, Next Date, Amount, Status
+  badge (derived Overdue / Due Soon) and Actions; form for Vendor, Frequency, Next Date, Amount,
+  Status (Active / Paused) and Notes.
+- **Import a Document** — **Supplier Data File** drag/drop upload (CSV or JSON, 2 MB max),
+  expected-columns help, CSV template download, validated preview table (valid / error rows)
+  and bulk creation of draft bills from valid rows.
+- **Purchase Payments** (`PAY-0001`, read-only Payment Number) — Paying for segmented tabs
+  (Bills / Open Balance / Advance), Payment Date, Vendor, Payment Mode tile selector, Reference,
+  Notes, Supporting documents upload, Allocation & Open Bills table (Amount Paid, Settled,
+  Unallocated / Advance, Bill, Due Date, Status, Total, Due, Settle) with oldest-due auto
+  allocation and read-only open balance / advance modes.
+- **Debit Notes** (`DN-0001`, editable visible `Debit Note #`) — `Save Debit Note` menu
+  (**Save as Draft**, **Save Debit Note**, **Save & Record Payment**), Vendor, date,
+  Reference#, Against Invoice, Currency, Reason + description, Items, Tax & Compliance, Vendor
+  Notes + Subtotal + Total Debit, Attachments and Mark as fully paid.
+
+Draft saves are lenient on required fields; final statuses (PO Ready / Pending Approval, GRN
+non-Draft, Bill Save & Record Payment) validate required fields and line items. `AI Scan` and
+`Import Excel` on PR, PO and Bill read CSV / TXT / TSV item files (unsupported extensions show a
+toast). Bills, Debit Notes, Recurring Bills, Purchase Payments and Import a Document live under
+**Bills**, **Adjustments** and **Payments** in the Purchases fly-out.
+
+### Purchase reports
+
+Every report renders in the main content area with real-data calculations, proper empty states
+and no tutorial links. **Save report** stores the current filters as a per-company preset in
+`localStorage`; **Print** calls `window.print()`; **Export** opens the menu `Excel (.xlsx)`,
+`CSV`, `PDF (landscape)` and generates the file fully client-side (CSV with BOM, minimal OOXML
+`.xlsx` workbook, and a landscape print window). Purchase Report excludes Draft bills, uses
+vendor bill numbers when present (falling back to the system `BILL-xxxx` number) and values
+everything from saved bills, payments and GRNs.
+
+- **Purchase Report** — header `Purchase Report` / "View and analyze your purchase spending";
+  toolbar **Period** (default `This Month`; This Month, Last Month, Last 3 Months, Last 6 Months,
+  This Year, All Time), **Filters** (payment status, vendor, clear), **Save report**, **Print**,
+  **Export**; tabs **Summary** and **Purchase Register**. KPI rows: Total Bills (with draft
+  excluded count), Total Purchases (Tax), Total Paid, Total Due; Paid Bills, Partially Paid
+  Bills, Unpaid Bills. Summary cards: Monthly Trend (last 6 months), Purchases by Payment Status
+  (Paid / Partially paid / Unpaid counts + amounts), Top 10 Vendors, Purchases by Product (Top
+  20; `# | Product | Qty | Bills`), Purchases by Tax Rate (`Tax Rate | Bills | Taxable | Tax`)
+  and Payments by Mode. **Purchase Register** tab shows confirmed bill rows with columns Bill #,
+  Vendor, Invoice Date, Due Date, Status, Reference, Total, Paid, Due, search and status filter
+  and a grand totals footer; empty states cover no activity, no bills in the register and empty
+  charts/cards.
+- **Purchase by Product** — KPIs (Products Purchased, Total Quantity, Purchase Value, Top
+  Category), Top 5 Product, Monthly Product Purchases (6 Month), Purchase by Category, Category
+  Summary and Product Purchase Details.
+- **Purchase by Vendor** — KPIs and Vendor Purchase Details (bills, items, purchase value, paid,
+  outstanding, avg bill, last purchase).
+- **Purchase By Branch** — Branch Purchase Details valued from Accepted / Partial GRN items at
+  linked PO prices.
+- **Expense By Vendor** — header `Expense by Vendor` / "Analyze expenses grouped by vendor";
+  **Save report**, **Print**, **Export**; filters Start Date, End Date, Category dropdown,
+  Apply/Clear; KPIs Total Vendors, Total Expenses, Total Amount, Total Tax; Expense by Category,
+  Monthly Expense Trend (6-Month), and Expense by Vendor Detail (`# | Vendor | Expenses | Amount
+  | Tax | Total (Incl. Tax) | First Expense | Last Expense`) with a Grand Total row; empty state
+  `No expense data` / "Try adjusting the date range or category filter." Line-level expenses
+  come from confirmed bills with bill-level discount, charges and round-off allocated across
+  lines.
+- **Expenses by Employee** — header `Expenses by Employee` / "What was spent by or for each
+  employee — a technician's petrol, for example"; **Save report**, **Print**, **Export**; filters
+  From, To, Category, Employee, Description has, Apply, Reset; KPIs Total spent, Expenses,
+  Employees, Not linked to employee (amount + count); Employee Expense Details, Expense by
+  Category and Monthly Expense Trend; empty state `No expenses in this period` / "Try other
+  dates, or clear the category and description filters." It combines confirmed bill lines and
+  unbilled non-Draft purchase orders, linking employees through bill salesperson / employee /
+  requestedBy or through the bill's linked PO (by id, PO number or reference) without
+  double-counting linked POs, with an unlinked bucket for entries without an employee.
+- **Vendor Outstanding** — open bills with paid / due amounts, overdue highlighting and
+  vendor-wise balances.
+- **Vendor Advances** — segmented **By Vendor** and **Movements** tabs built from payment
+  advance / unallocated amounts.
+
+### Payroll module
+
+All payroll views live under the **Payroll** rail icon. Data is saved per user + active company
+(`X-Company-Id`) in SQL Server (`dbo.PayrollDocuments`) and survives reloads. Lists include
+search/filter toolbars, KPI cards, real-data tables, empty states, Edit/Delete actions and
+inline validation; page forms return to their list or special view after save. The module
+follows the Light / Dark / System theme and the responsive sidebar drawer on mobile.
+
+- **Employees** — full employee form with Personal (name, code, email, phone with country code,
+  date of birth, gender), Employment (joining date, department, designation, employment type,
+  status), Statutory (PAN, UAN, PF/ESI details) and Salary & Payroll (annual CTC, effective
+  date, salary expense/payable accounts) sections, a live monthly salary breakdown preview and
+  quick-add Department/Designation modals. Employee codes are unique and auto-numbered
+  (`EMP-0001`) or custom; CSV import creates multiple employees with a row-by-row result.
+- **Organisation & People** — Departments and Designations (create/edit/delete, parent
+  department mapping, required-field validation), Work Shifts, Shift Requests, Promotions and
+  Transfers. Defaults include `09-12-2026`.
+- **Salary setup** — Salary Components (name, type, country, display order, formula/condition,
+  fixed amount) and Salary Structure builder with component rows, live CTC preview, currency,
+  payroll frequency and description. Monthly preview uses Basic 50% of monthly CTC, HRA 20% of
+  Basic, remaining allowances, employee PF 12% capped at ₹1,800, ESI 0.75% when gross ≤
+  ₹21,000, professional tax ₹200 when gross > ₹15,000, and employer PF 12% + ESI 3.25%.
+- **Run Payroll** — period defaults `01-12-2026` to `31-12-2026` with pay date `05-01-2027`;
+  department/employee filters with Select All and validation requiring at least one employee.
+  Generates Draft salary slips via PUT/POST, skips already-paid employees and existing Draft
+  slips unless regeneration is selected, and navigates to Salary Payments & Slips when slips
+  are created.
+- **Salary Payments & Slips** — slip list (gross, deductions, net, Draft/Paid status) and
+  payment list (`SPAY-0001`) with View/Edit/Delete. Record Salary Payment auto-fills Basic from
+  the employee salary (e.g. 25,000 for a 6,00,000 CTC), supports Pay Period Month/Year,
+  Payment Date, Type, Status and payment mode. Saving a **Paid** payment links the matching
+  Draft slip and marks it Paid; deleting that payment reverts the linked slip to Draft
+  (`paidPaymentId: null`).
+- **Salary Advances & Earnings Details** — advance form (employee, date, amount, status, type,
+  recovery type, reason, payment mode, reference) and earnings form with rate/base/calculated
+  amount and date.
+- **Statutory Payments & PF & ESIC Returns** — record PF/ESI/PT/TDS challans; PF & ESIC
+  Returns defaults to December 2026, shows employee contributions and supports **Download ECR
+  (.txt)**, **Export Excel (.xlsx)**, **Export CSV** and **Print**.
+- **Attendance** — Attendance Overview defaults to `09-12-2026` with weekly/monthly grid,
+  department/shift/status filters, search, CSV export, click-to-edit day cells (Save/Update
+  Attendance modal with status, check-in, check-out, notes) and Clear Entry. Bulk Mark
+  Attendance supports date default `09-12-2026`, Mark All Present, per-row status/check-in/out/
+  notes and upserts by employee + date.
+- **Leave & Holidays** — Leave Types, Leave Allocations, Apply Leave and Holidays modals.
+  Apply Leave defaults `09-12-2026` to `10-12-2026` (2 days, Pending) and supports
+  Approve/Reject actions; Holiday defaults to `25-12-2026`.
+- **Compliance** — Principal Employers, Work Orders, Workers Comp Policies (carrier, policy
+  number, rate per 100, dates) and Tax Forms (country, form type, fiscal year, period, employee).
+- **Recruitment** — Job Openings (rich-text description, required validation), Applicants,
+  Applications linked to applicant/job openings, Recruitment Stages modal, Kanban Board with
+  drag-and-drop between stages and list view, Schedule Interview (defaults Video Call / 60
+  minutes, date-time validation) and Interview Calendar; saving an interview navigates to the
+  calendar. Notification Preferences persist as a per-user/company singleton.
+- **Watch Tutorial** — quick walkthrough modals are available on Run Payroll, Statutory
+  Payments, PF & ESIC Returns, Attendance Overview, Biometric Devices, Kanban Board,
+  Recruitment Stages and Interview Calendar.
+- **Reports** — Payroll Summary, Salary Register, Attendance Report, Leave Report, Statutory
+  Report, Recruitment Report and Compliance Report. Each renders real-data KPIs/tables and
+  supports Print, Export CSV, Export Excel and Export PDF (landscape print window). Payroll
+  Summary prevents double-counting employer contributions; Salary Register merges generated
+  slips with unlinked manual salary payments; Statutory Report includes employee-wise
+  statutory dues plus recorded challans.
 
 ### Company Settings module (33 sections)
 
@@ -282,10 +559,10 @@ Company Profile page from the existing company record. Sections are grouped exac
   - **H. Modules** — `5 of 26 modules enabled`, 5 core modules with **Configure** modal (e.g.
     Configure Sales: 10 groups, 62 toggles, `62 of 62 Sales menus enabled`), 21 free extra
     modules, Staff & Support Menus and About Module Management note.
-  - **I. Terminology** — Watch Tutorial link (opens a short tutorial modal) + Save Terminology
+  - **I. Terminology** - Save Terminology
     (async, with sync-failure toast), 7 industry presets with Reset to defaults, and 7 entity
     terminology singular/plural pairs.
-  - **J. Service Locations** — list-first page with **Watch Tutorial**, **Show Filters**
+  - **J. Service Locations** - list-first page with **Show Filters**
     (search, Type, Status) and **+ Add Location**; empty state `No locations yet` /
     `Add test centers, pickup points, or office locations.` / **+ Add First Location**; saved
     locations table with Edit and Delete. Adding or editing opens a sub-view (`← Back`) with
@@ -306,9 +583,9 @@ Company Profile page from the existing company record. Sections are grouped exac
   - **C. Employee Settings** — onboarding (including `Ask employees to complete their profile
     (on invitation)`), SMS gateway, salary currency, PI/PL policies and the profile requirements
     matrix; single footer Save with async sync feedback.
-  - **D. Tax Settings** — Watch Tutorial link with tutorial modal, GST 0% / 5% / 12% / 18% / 28%
+  - **D. Tax Settings** - GST 0% / 5% / 12% / 18% / 28%
     slabs and add/edit modal (Name, Code, Rate %, Description, Compound Tax, Active).
-  - **E. Payment Modes** — Watch Tutorial link, 5 seeded modes (Cash, Bank Transfer, UPI,
+  - **E. Payment Modes** - 5 seeded modes (Cash, Bank Transfer, UPI,
     Cheque, Credit Card), add/edit modal with searchable linked account and default star.
   - **F. Charge Types** — 3 seeded charge types (Transport Charges, Courier Bills,
     Loading / Unloading Charges) with Edit and Delete actions only.
@@ -336,31 +613,33 @@ Company Profile page from the existing company record. Sections are grouped exac
   - **N. Workflow Rules** — rule builder (trigger, conditions, `*Actions (required)`) with empty
     state.
 - **III. Print**
-  - **A. Print Configurations** — Watch Tutorial link, 17 document modules, global print toggles,
+  - **A. Print Configurations** - 17 document modules, global print toggles,
     Add / Edit Print Configuration modal with Copy Settings blocks (up to 5 copies, per-copy
     label, template, paper, title, footer, orientation) and a live document preview.
-  - **B. Print Templates** — Watch Tutorial link, gallery of 6 seeded templates (`Use / Edit` on
+  - **B. Print Templates** - gallery of 6 seeded templates (`Use / Edit` on
     every card) and a template editor with Blocks / Fields / Table / Bill fields tabs, merge tags,
     live canvas, Preview, AI Design and **Save Template**.
 - **Integrations**
-  - **A. Third Party Integrations** — Watch Tutorial link, metrics Connected 0 / Available 14 /
+  - **A. Third Party Integrations** - metrics Connected 0 / Available 14 /
     Syncing 0 / Errors 0, searchable & categorised provider cards (14 Ready, plus Beta / Coming
     Soon entries) and a connect modal for Ready providers.
-  - **B. API Keys** — Watch Tutorial link, company slug, 10 REST endpoint cards + SMS endpoint
+  - **B. API Keys** - company slug, 10 REST endpoint cards + SMS endpoint
     card, SMS/DLT accordion, existing keys table (rate limit per minute) and **Create API Key**
     modal with 8 permission groups / 32 permissions (`0 / 32`) and Rate Limit default `100`.
-  - **C. Laabam Agent** — Watch Tutorial link, version `v1.1.19`, Download, deployed agents list
+  - **C. Laabam Agent** - version `v1.1.19`, Download, deployed agents list
     (empty state) and the 3-step Deploy New Agent wizard (Select Platform → Configure → Install).
-  - **D. Connected Devices** — Watch Tutorial link, Devices / Online Now / Mobile / Desktop
+  - **D. Connected Devices** - Devices / Online Now / Mobile / Desktop
     metrics, Location tracking toggle, empty state and IP vs GPS note.
-  - **E. Payment Gateways** — Watch Tutorial link, INR warning banner, 5 providers (Stripe,
+  - **E. Payment Gateways** - INR warning banner, 5 providers (Stripe,
     PayPal, Razorpay, FacePOS, Square) and a configure sub-view (e.g. Configure PayPal) with masked
     credentials, webhook URL `https://laabam.app/api/v1/storefront/<slug>/webhook/paypal`,
     test-mode toggle, currency pills, Test connection and Save & Activate.
 
-**Watch Tutorial links:** shown on Terminology, Service Locations, Tax Settings, Payment Modes,
-Print Configurations, Print Templates, Third Party Integrations, API Keys, Laabam Agent, Connected
-Devices and Payment Gateways, each opening a short tutorial modal.
+Settings, Purchase and other non-Payroll screens show no tutorial links or placeholder tutorial
+content; every page renders only real controls and data. The Payroll module provides a **Watch
+Tutorial** walkthrough modal on the eight views listed above (Run Payroll, Statutory Payments,
+PF & ESIC Returns, Attendance Overview, Biometric Devices, Kanban Board, Recruitment Stages and
+Interview Calendar).
 
 In-app jumps: `window.dispatchEvent(new CustomEvent('lb-goto-section', { detail: '<section-id>' }))`
 switches sections; Inventory Settings uses it to jump to Product Settings.
@@ -499,10 +778,37 @@ cd frontend && npm run build    # production bundle in frontend/dist
 | GET    | `/api/company/:id/settings` | –                                                           | Bearer | `{ settings, updatedAt }` for the company                      |
 | PUT    | `/api/company/:id/settings/:key` | `{ value }` (key `A-Za-z` start, max 64 chars; value JSON ≤ 5 MB) | Bearer | `{ key, saved: true }` — transactional merge into the JSON doc |
 | DELETE | `/api/company/:id/settings` | –                                                            | Bearer | `{ cleared: true }` — removes all saved sections for company   |
+| GET    | `/api/products/bootstrap` | –                                                               | Bearer | `{ products, categories, units, vendors, warehouses, customers, salespersons }` for the active company |
+| GET    | `/api/purchases/bootstrap` | –                                                              | Bearer | `{ requisitions, rfqs, quotations, purchaseOrders, grns, returns, bills, debitNotes, payments, recurringBills }` for the active company |
+| POST   | `/api/purchases/:type` | document payload (JSON object); `:type` is `requisition`, `rfq`, `quotation`, `purchase_order`, `grn`, `return`, `bill`, `debit_note`, `payment` or `recurring_bill` | Bearer | 201 `{ document }` — server allocates `PREFIX-0001` atomically |
+| PUT    | `/api/purchases/:type/:id` | document payload (JSON object)                               | Bearer | `{ document }` updated in place; preserves `docNumber`; 404 if not in scope |
+| DELETE | `/api/purchases/:type/:id` | –                                                             | Bearer | `{ ok: true }` deleted; 404 if not in scope. Deleting a bill also deletes its recorded payment; deleting a payment reopens its linked bill. |
+| GET    | `/api/payroll/bootstrap` | –                                                              | Bearer | Returns all 30 payroll entity arrays for the active company (`employees`, `departments`, `designations`, `shifts`, `shiftRequests`, `promotions`, `transfers`, `salaryComponents`, `salaryStructures`, `salarySlips`, `salaryPayments`, `salaryAdvances`, `earningsDetails`, `statutoryPayments`, `leaveTypes`, `leaveAllocations`, `leaveApplications`, `holidays`, `attendance`, `biometricDevices`, `principalEmployers`, `workOrders`, `workersCompPolicies`, `taxForms`, `jobOpenings`, `applicants`, `applications`, `recruitmentStages`, `interviews`, `notificationPreferences`) |
+| POST   | `/api/payroll/:type` | document payload (JSON object) | Bearer | 201 `{ document }` — server allocates the type prefix number atomically (`EMP`, `DEPT`, `DESG`, `SHF`, `SHR`, `PRO`, `TRF`, `COMP`, `STR`, `SLIP`, `SPAY`, `ADV`, `EARN`, `STP`, `LVT`, `LVA`, `LVR`, `HOL`, `ATT`, `BIO`, `PE`, `WO`, `WC`, `TAX`, `JOB`, `APP`, `JAPP`, `STG`, `INT`, `NP`) |
+| PUT    | `/api/payroll/:type/:id` | document payload (JSON object) | Bearer | `{ document }` — merges incoming payload with stored JSON (send `null` to clear a field), preserves `docNumber`; 404 if not in scope |
+| DELETE | `/api/payroll/:type/:id` | – | Bearer | `{ ok: true }` deleted; 404 if not in scope |
 
 Company object: `{ id, name, slug, mobileCountryCode, mobileNumber, hasGstin, gstin, createdAt }`.
 Settings live in `dbo.CompanySettings` (`company_id` PK/FK → `Companies` ON DELETE CASCADE,
 `settings NVARCHAR(MAX)` JSON keyed by section, `updated_at`).
+Purchase documents live in `dbo.PurchaseDocuments` (`id` identity PK, `user_id`, `company_id`,
+`doc_type`, `doc_number`, `status`, `payload_json` with the full form payload, `created_at`,
+`updated_at`; indexed by `IX_PurchaseDocuments_Scope` on `(user_id, company_id, doc_type,
+updated_at DESC)`). Document numbers use prefixes `PR`, `RFQ`, `VQ`, `PO`, `GRN`, `PRN`,
+`BILL`, `DN`, `PAY` and `RB`; bills and debit notes also persist editable visible numbers
+(`billNumber`, `debitNoteNumber`) in `payload_json`. `POST` ignores any payload `docNumber` and
+allocates the next server number inside a serializable transaction (so concurrent creates never
+reuse a number); `PUT` preserves the stored `doc_number`. Purchase and product/schema routes are
+scoped by `Authorization: Bearer` and optional `X-Company-Id`; a malformed `X-Company-Id` is
+rejected with 400 and a company not owned by the user with 403. Purchase `POST`/`PUT` reject
+non-object bodies and non-string/over-long statuses (`status` max 40 chars).
+
+Payroll documents live in `dbo.PayrollDocuments` (`id` identity PK, `user_id`, `company_id`,
+`doc_type`, `doc_number`, `status`, `payload_json`, `created_at`, `updated_at`) with the same
+company scoping rules (malformed `X-Company-Id` → 400, unowned company → 403, missing/out-of-
+scope record → 404, duplicate employee code → 409). Required fields, DD-MM-YYYY dates, PAN/UAN
+formats, employee email/phone, biometric IPv4/port, salary advance amount and interview date-
+time are validated on the server; `notification_preferences` is a singleton per user/company.
 
 Validation rules:
 
@@ -598,8 +904,12 @@ sections, pinned menu items, per-company settings and audit logs are kept per br
   date.
 - Do not add fake, trial/expiry or tutorial/placeholder filler UI — only real data and working
   actions belong in the app.
-- Dashboard, Profile and Settings (all 33 sections) are fully built; remaining sections (Invoices,
-  Purchases, Customers, Expenses, Products, Bank Accounts, Journal Entries, Payments, Opening
+- Dashboard, Profile, Settings (all 33 sections), Products and the Purchase module (Purchase
+  Requisitions, Requests for Quotation, Vendor Quotations, Quotation Comparison, Purchase
+  Orders, Goods Received Notes, Purchase Returns, Bills, Debit Notes, Recurring Bills, Purchase
+  Payments, Import a Document, Purchase Report, Expense by Vendor, Expenses by Employee and the
+  remaining product/vendor/branch/outstanding/advances reports) are fully built; remaining
+  sections (Invoices, Customers, Expenses, Bank Accounts, Journal Entries, Payments, Opening
   Balances, Team, etc.) are attractive placeholder pages ready to be wired to real data.
-- Settings data is stored in the browser (`localStorage`) per company for now — the audit log is
-  client-side and no settings API exists on the backend yet.
+- Settings and the audit log persist per company to SQL Server (`dbo.CompanySettings`), with
+  `localStorage` as an instant cache; purchase documents persist in `dbo.PurchaseDocuments`.

@@ -3,6 +3,8 @@ import Calculator from './Calculator.jsx'
 import CompanySwitcher from './CompanySwitcher.jsx'
 import DashboardOverview from './DashboardOverview.jsx'
 import ProductsModule, { PRODUCTS_VIEWS } from './products/ProductsModule.jsx'
+import PurchaseModule, { PURCHASE_VIEWS } from './purchase/PurchaseModule.jsx'
+import PayrollModule, { PAYROLL_VIEWS } from './payroll/PayrollModule.jsx'
 import SettingsModule from './settings/SettingsModule.jsx'
 import { SETTINGS_ITEMS, SETTINGS_NAV_GROUPS } from './settings/nav.js'
 import Logo from './Logo.jsx'
@@ -22,15 +24,21 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CreditCardIcon,
+  ClockIcon,
+  DatabaseIcon,
   DownloadIcon,
   EditIcon,
   ExpandIcon,
   FileTextIcon,
   GridIcon,
+  HandCoinsIcon,
   HelpCircleIcon,
   HomeIcon,
+  IdCardIcon,
   IndianRupeeIcon,
   LandmarkIcon,
+  LayersIcon,
+  LayoutTemplateIcon,
   LineChartIcon,
   LogOutIcon,
   MailIcon,
@@ -39,6 +47,7 @@ import {
   MoonIcon,
   PhoneIcon,
   PieChartIcon,
+  PlayCircleIcon,
   PlusIcon,
   PowerIcon,
   ReceiptIcon,
@@ -49,10 +58,12 @@ import {
   StarIcon,
   SunIcon,
   SwitchIcon,
+  TagsIcon,
   TrendingUpIcon,
   UserCircleIcon,
   UsersIcon,
   WalletIcon,
+  WorkflowIcon,
   XIcon,
 } from './icons.jsx'
 import { applyTheme, getStoredTheme, setStoredTheme, watchSystemTheme } from '../theme.js'
@@ -62,6 +73,7 @@ const NAV_MAIN = [
   { id: 'dashboard', label: 'Dashboard', icon: HomeIcon },
   { id: 'invoices', label: 'Sales', icon: FileTextIcon },
   { id: 'purchases', label: 'Purchases', icon: CartIcon },
+  { id: 'payroll', label: 'Payroll', icon: HandCoinsIcon },
   { id: 'customers', label: 'Customers', icon: UsersIcon },
   { id: 'expenses', label: 'Expenses', icon: BanknoteIcon },
   { id: 'calculator', label: 'Calculator', icon: CalculatorIcon },
@@ -205,7 +217,41 @@ const NAV_MENUS = {
         ],
       },
       {
-        label: 'Documents',
+        label: 'Requisitions',
+        items: [
+          {
+            id: 'purchase-requisitions',
+            label: 'Purchase Requisitions',
+            icon: FileTextIcon,
+            view: 'purchase-requisitions',
+          },
+        ],
+      },
+      {
+        label: 'Sourcing',
+        items: [
+          {
+            id: 'request-for-quotations',
+            label: 'Requests for Quotation',
+            icon: FileTextIcon,
+            view: 'request-for-quotations',
+          },
+          {
+            id: 'vendor-quotations',
+            label: 'Vendor Quotations',
+            icon: FileTextIcon,
+            view: 'vendor-quotations',
+          },
+          {
+            id: 'quotation-comparison',
+            label: 'Quotation Comparison',
+            icon: BarChartIcon,
+            view: 'quotation-comparison',
+          },
+        ],
+      },
+      {
+        label: 'Orders',
         items: [
           {
             id: 'purchase-orders',
@@ -214,12 +260,16 @@ const NAV_MENUS = {
             view: 'purchase-orders',
             favorite: true,
           },
+        ],
+      },
+      {
+        label: 'Receiving',
+        items: [
           {
-            id: 'purchase-invoices',
-            label: 'Purchase Invoices',
-            icon: FileTextIcon,
-            view: 'purchase-invoices',
-            favorite: true,
+            id: 'goods-received-notes',
+            label: 'Goods Received Notes',
+            icon: BoxIcon,
+            view: 'goods-received-notes',
           },
           {
             id: 'purchase-returns',
@@ -227,29 +277,281 @@ const NAV_MENUS = {
             icon: DownloadIcon,
             view: 'purchase-returns',
           },
+        ],
+      },
+      {
+        label: 'Bills',
+        items: [
           {
-            id: 'vendor-payments',
-            label: 'Vendor Payments',
+            id: 'bills',
+            label: 'Bills',
+            icon: ReceiptIcon,
+            view: 'bills',
+            favorite: true,
+          },
+          {
+            id: 'recurring-bills',
+            label: 'Recurring Bills',
+            icon: RefreshIcon,
+            view: 'recurring-bills',
+          },
+          {
+            id: 'import-document',
+            label: 'Import a Document',
+            icon: DownloadIcon,
+            view: 'import-document',
+          },
+        ],
+      },
+      {
+        label: 'Payments',
+        items: [
+          {
+            id: 'purchase-payments',
+            label: 'Purchase Payments',
             icon: CreditCardIcon,
-            view: 'vendor-payments',
+            view: 'purchase-payments',
+          },
+        ],
+      },
+      {
+        label: 'Adjustments',
+        items: [
+          {
+            id: 'debit-notes',
+            label: 'Debit Notes',
+            icon: FileTextIcon,
+            view: 'debit-notes',
+          },
+        ],
+      },
+      {
+        label: 'Reports',
+        items: [
+          {
+            id: 'purchase-report',
+            label: 'Purchase Report',
+            icon: LineChartIcon,
+            view: 'purchase-report',
+          },
+          {
+            id: 'purchase-by-product',
+            label: 'Purchase by Product',
+            icon: BoxIcon,
+            view: 'purchase-by-product',
+          },
+          {
+            id: 'purchase-by-vendor',
+            label: 'Purchase by Vendor',
+            icon: UsersIcon,
+            view: 'purchase-by-vendor',
+          },
+          {
+            id: 'purchase-by-branch',
+            label: 'Purchase By Branch',
+            icon: BuildingIcon,
+            view: 'purchase-by-branch',
+          },
+          {
+            id: 'expense-by-vendor',
+            label: 'Expense By Vendor',
+            icon: PieChartIcon,
+            view: 'expense-by-vendor',
+          },
+          {
+            id: 'expense-by-employee',
+            label: 'Expense by Employee',
+            icon: UsersIcon,
+            view: 'expense-by-employee',
+          },
+          {
+            id: 'vendor-outstanding',
+            label: 'Vendor Outstanding',
+            icon: WalletIcon,
+            view: 'vendor-outstanding',
+          },
+          {
+            id: 'vendor-advances',
+            label: 'Vendor Advances',
+            icon: TrendingUpIcon,
+            view: 'vendor-advances',
           },
         ],
       },
       {
         label: 'Quick actions',
+        fixedBottom: true,
         items: [
+          {
+            id: 'purchases-qa-requisition',
+            label: 'New Requisition',
+            icon: PlusIcon,
+            view: 'purchase-requisitions',
+            quick: true,
+            newDoc: true,
+          },
+          {
+            id: 'purchases-qa-rfq',
+            label: 'New RFQ',
+            icon: PlusIcon,
+            view: 'request-for-quotations',
+            quick: true,
+            newDoc: true,
+          },
           {
             id: 'purchases-qa-order',
             label: 'New Purchase Order',
             icon: PlusIcon,
             view: 'purchase-orders',
             quick: true,
+            newDoc: true,
+          },
+          {
+            id: 'purchases-qa-grn',
+            label: 'New GRN',
+            icon: PlusIcon,
+            view: 'goods-received-notes',
+            quick: true,
+            newDoc: true,
           },
           {
             id: 'purchases-qa-bill',
-            label: 'Record Purchase',
+            label: 'New Bill',
             icon: PlusIcon,
-            view: 'purchase-invoices',
+            view: 'bills',
+            quick: true,
+            newDoc: true,
+          },
+        ],
+      },
+    ],
+  },
+  payroll: {
+    title: 'Payroll',
+    icon: HandCoinsIcon,
+    groups: [
+      {
+        label: 'Dashboard',
+        items: [
+          { id: 'payroll-dashboard', label: 'Dashboard', icon: HomeIcon, view: 'dashboard' },
+        ],
+      },
+      {
+        label: 'People & Organisation',
+        items: [
+          { id: 'employees', label: 'Employees', icon: UsersIcon, view: 'employees', favorite: true },
+          { id: 'departments', label: 'Departments', icon: BuildingIcon, view: 'departments' },
+          { id: 'designations', label: 'Designations', icon: IdCardIcon, view: 'designations' },
+          { id: 'work-shifts', label: 'Work Shifts', icon: ClockIcon, view: 'work-shifts' },
+          { id: 'shift-requests', label: 'Shift Requests', icon: CalendarIcon, view: 'shift-requests' },
+          { id: 'promotions', label: 'Promotions', icon: TrendingUpIcon, view: 'promotions' },
+          { id: 'transfers', label: 'Transfers', icon: SwitchIcon, view: 'transfers' },
+        ],
+      },
+      {
+        label: 'Payroll',
+        items: [
+          { id: 'salary-components', label: 'Salary Components', icon: HandCoinsIcon, view: 'salary-components' },
+          { id: 'salary-structures', label: 'Salary Structures', icon: LayersIcon, view: 'salary-structures' },
+          { id: 'run-payroll', label: 'Run Payroll', icon: PlayCircleIcon, view: 'run-payroll' },
+          { id: 'salary-payments', label: 'Salary Payments & Slips', icon: IndianRupeeIcon, view: 'salary-payments', favorite: true },
+          { id: 'salary-advances', label: 'Salary Advances', icon: BanknoteIcon, view: 'salary-advances' },
+          { id: 'earnings-details', label: 'Earnings Details', icon: ReceiptIcon, view: 'earnings-details' },
+          { id: 'statutory-payments', label: 'Statutory Payments', icon: LandmarkIcon, view: 'statutory-payments' },
+          { id: 'pf-esic-returns', label: 'PF & ESIC Returns', icon: FileTextIcon, view: 'pf-esic-returns' },
+        ],
+      },
+      {
+        label: 'Attendance',
+        items: [
+          { id: 'attendance-overview', label: 'Attendance Overview', icon: CheckCircleIcon, view: 'attendance-overview', favorite: true },
+          { id: 'bulk-attendance', label: 'Bulk Mark Attendance', icon: GridIcon, view: 'bulk-attendance' },
+          { id: 'biometric-devices', label: 'Biometric Devices', icon: DatabaseIcon, view: 'biometric-devices' },
+        ],
+      },
+      {
+        label: 'Leave & Holidays',
+        items: [
+          { id: 'leave-types', label: 'Leave Types', icon: TagsIcon, view: 'leave-types' },
+          { id: 'leave-allocations', label: 'Leave Allocations', icon: LayersIcon, view: 'leave-allocations' },
+          { id: 'leave-applications', label: 'Leave Applications', icon: FileTextIcon, view: 'leave-applications' },
+          { id: 'holidays', label: 'Holidays', icon: CalendarIcon, view: 'holidays' },
+        ],
+      },
+      {
+        label: 'Compliance',
+        items: [
+          { id: 'principal-employers', label: 'Principal Employers', icon: BuildingIcon, view: 'principal-employers' },
+          { id: 'work-orders', label: 'Work Orders', icon: FileTextIcon, view: 'work-orders' },
+          { id: 'workers-comp-policies', label: 'Workers Comp Policies', icon: ShieldIcon, view: 'workers-comp-policies' },
+          { id: 'tax-forms', label: 'Tax Forms', icon: ReceiptIcon, view: 'tax-forms' },
+        ],
+      },
+      {
+        label: 'Recruitment',
+        items: [
+          { id: 'job-openings', label: 'Job Openings', icon: FileTextIcon, view: 'job-openings' },
+          { id: 'applicants', label: 'Applicants', icon: UsersIcon, view: 'applicants' },
+          { id: 'applications', label: 'Applications', icon: LayoutTemplateIcon, view: 'applications' },
+          { id: 'kanban-board', label: 'Kanban Board', icon: GridIcon, view: 'kanban-board', favorite: true },
+          { id: 'recruitment-stages', label: 'Recruitment Stages', icon: WorkflowIcon, view: 'recruitment-stages' },
+          { id: 'schedule-interview', label: 'Schedule Interview', icon: CalendarIcon, view: 'schedule-interview' },
+          { id: 'interview-calendar', label: 'Interview Calendar', icon: CalendarIcon, view: 'interview-calendar' },
+          { id: 'notification-preferences', label: 'Notification Preferences', icon: BellIcon, view: 'notification-preferences' },
+        ],
+      },
+      {
+        label: 'Reports',
+        items: [
+          { id: 'payroll-summary', label: 'Payroll Summary', icon: BarChartIcon, view: 'payroll-summary' },
+          { id: 'salary-register', label: 'Salary Register', icon: FileTextIcon, view: 'salary-register' },
+          { id: 'attendance-report', label: 'Attendance Report', icon: CheckCircleIcon, view: 'attendance-report' },
+          { id: 'leave-report', label: 'Leave Report', icon: CalendarIcon, view: 'leave-report' },
+          { id: 'statutory-report', label: 'Statutory Report', icon: LandmarkIcon, view: 'statutory-report' },
+          { id: 'recruitment-report', label: 'Recruitment Report', icon: UsersIcon, view: 'recruitment-report' },
+          { id: 'compliance-report', label: 'Compliance Report', icon: ShieldIcon, view: 'compliance-report' },
+        ],
+      },
+      {
+        label: 'Quick actions',
+        fixedBottom: true,
+        items: [
+          {
+            id: 'payroll-qa-employee',
+            label: 'Add Employee',
+            icon: PlusIcon,
+            view: 'employees',
+            quick: true,
+            newDoc: true,
+          },
+          {
+            id: 'payroll-qa-run',
+            label: 'Run Payroll',
+            icon: PlayCircleIcon,
+            view: 'run-payroll',
+            quick: true,
+          },
+          {
+            id: 'payroll-qa-payment',
+            label: 'Record Salary Payment',
+            icon: IndianRupeeIcon,
+            view: 'salary-payments',
+            quick: true,
+            newDoc: true,
+          },
+          {
+            id: 'payroll-qa-leave',
+            label: 'Apply Leave',
+            icon: CalendarIcon,
+            view: 'leave-applications',
+            quick: true,
+            newDoc: true,
+          },
+          {
+            id: 'payroll-qa-interview',
+            label: 'Schedule Interview',
+            icon: CalendarIcon,
+            view: 'schedule-interview',
             quick: true,
           },
         ],
@@ -584,7 +886,7 @@ function storeFavourites(ids) {
 
 // Which rail icon lights up for a page when no fly-out panel is open.
 const SECTION_VIEWS = {
-  dashboard: ['dashboard', 'sales-report', 'purchase-report', 'profit-loss', 'cash-flow'],
+  dashboard: ['dashboard', 'sales-report', 'profit-loss', 'cash-flow'],
   invoices: [
     'invoices',
     'quotations',
@@ -596,11 +898,30 @@ const SECTION_VIEWS = {
   ],
   purchases: [
     'purchases',
+    'purchase-requisitions',
+    'request-for-quotations',
+    'vendor-quotations',
+    'quotation-comparison',
     'purchase-orders',
-    'purchase-invoices',
+    'goods-received-notes',
     'purchase-returns',
+    'bills',
+    'debit-notes',
+    'recurring-bills',
+    'purchase-payments',
+    'import-document',
+    'purchase-invoices',
     'vendor-payments',
+    'purchase-report',
+    'purchase-by-product',
+    'purchase-by-vendor',
+    'purchase-by-branch',
+    'expense-by-vendor',
+    'expense-by-employee',
+    'vendor-outstanding',
+    'vendor-advances',
   ],
+  payroll: PAYROLL_VIEWS,
   customers: ['customers', 'add-customer', 'customer-ledger', 'receivables'],
   expenses: ['expenses', 'add-expense', 'expense-categories', 'recurring-expenses'],
   calculator: ['calculator', 'gst-calculator', 'tds-calculator'],
@@ -672,25 +993,110 @@ const VIEW_META = {
     icon: FileTextIcon,
     description: 'Raise proforma invoices for advances and approvals.',
   },
+  'purchase-requisitions': {
+    label: 'Purchase Requisitions',
+    icon: FileTextIcon,
+    description: 'Raise internal purchase requests with items, priority and estimated totals.',
+  },
+  'request-for-quotations': {
+    label: 'Requests for Quotation',
+    icon: FileTextIcon,
+    description: 'Invite selected vendors to quote on the items your team needs.',
+  },
+  'vendor-quotations': {
+    label: 'Vendor Quotations',
+    icon: FileTextIcon,
+    description: 'Capture supplier quotes with pricing, discounts, tax and maritime details.',
+  },
+  'quotation-comparison': {
+    label: 'Quotation Comparison',
+    icon: BarChartIcon,
+    description: 'Compare vendor quotes against RFQ target prices and identify savings.',
+  },
   'purchase-orders': {
     label: 'Purchase Orders',
     icon: CartIcon,
     description: 'Send purchase orders to suppliers and track deliveries.',
   },
+  'goods-received-notes': {
+    label: 'Goods Received Notes',
+    icon: BoxIcon,
+    description: 'Record received goods with accepted, rejected, batch and fulfillment details.',
+  },
   'purchase-invoices': {
-    label: 'Purchase Invoices',
-    icon: FileTextIcon,
+    label: 'Bills',
+    icon: ReceiptIcon,
     description: 'Record supplier bills with GST and track what you owe.',
+  },
+  bills: {
+    label: 'Bills',
+    icon: ReceiptIcon,
+    description: 'Record supplier bills with GST, attachments and payment tracking.',
+  },
+  'debit-notes': {
+    label: 'Debit Notes',
+    icon: FileTextIcon,
+    description: 'Raise debit notes for returns, price adjustments and corrections.',
   },
   'purchase-returns': {
     label: 'Purchase Returns',
     icon: DownloadIcon,
     description: 'Return goods to suppliers and adjust your purchase bills.',
   },
+  'recurring-bills': {
+    label: 'Recurring Bills',
+    icon: RefreshIcon,
+    description: 'Manage repeating supplier bills with schedules and amounts.',
+  },
   'vendor-payments': {
-    label: 'Vendor Payments',
+    label: 'Purchase Payments',
     icon: CreditCardIcon,
     description: 'Record payments made to suppliers against purchase bills.',
+  },
+  'purchase-payments': {
+    label: 'Purchase Payments',
+    icon: CreditCardIcon,
+    description: 'Record supplier payments and allocate them to bills or advances.',
+  },
+  'import-document': {
+    label: 'Import a Document',
+    icon: DownloadIcon,
+    description: 'Import supplier bills in bulk from CSV or JSON supplier data files.',
+  },
+  'purchase-by-product': {
+    label: 'Purchase by Product',
+    icon: BoxIcon,
+    description: 'Top products, monthly product purchases and category split.',
+  },
+  'purchase-by-vendor': {
+    label: 'Purchase by Vendor',
+    icon: UsersIcon,
+    description: 'Vendor-wise purchase totals, payments and outstanding balances.',
+  },
+  'purchase-by-branch': {
+    label: 'Purchase By Branch',
+    icon: BuildingIcon,
+    description: 'Branch-wise purchases valued from goods received notes.',
+  },
+  'expense-by-vendor': {
+    label: 'Expense By Vendor',
+    icon: PieChartIcon,
+    description: 'Purchase expenses by category, monthly trend and vendor details.',
+  },
+  'expense-by-employee': {
+    label: 'Expense by Employee',
+    icon: UsersIcon,
+    description: 'Purchase expenses grouped by the salesperson on purchase orders.',
+  },
+  'vendor-outstanding': {
+    label: 'Vendor Outstanding',
+    icon: WalletIcon,
+    description: 'Vendor payable balances and open bills that are due or overdue.',
+  },
+  'vendor-advances': {
+    label: 'Vendor Advances',
+    icon: TrendingUpIcon,
+    description: 'Vendor advances and unallocated payment amounts by movement.',
   },
   'customer-ledger': {
     label: 'Customer Ledger',
@@ -771,6 +1177,216 @@ const VIEW_META = {
     label: 'Purchases',
     icon: CartIcon,
     description: 'Record supplier bills and purchase orders in one place.',
+  },
+  payroll: {
+    label: 'Payroll',
+    icon: HandCoinsIcon,
+    description: 'Manage employees, payroll runs, attendance, compliance and recruitment.',
+  },
+  employees: {
+    label: 'Employees',
+    icon: UsersIcon,
+    description: 'Maintain employee master records with salary and statutory details.',
+  },
+  departments: {
+    label: 'Departments',
+    icon: BuildingIcon,
+    description: 'Organise your workforce into departments.',
+  },
+  designations: {
+    label: 'Designations',
+    icon: IdCardIcon,
+    description: 'Define job titles mapped to departments.',
+  },
+  'work-shifts': {
+    label: 'Work Shifts',
+    icon: ClockIcon,
+    description: 'Set up shift timings, breaks and weekly offs.',
+  },
+  'shift-requests': {
+    label: 'Shift Requests',
+    icon: CalendarIcon,
+    description: 'Review and approve employee shift change requests.',
+  },
+  promotions: {
+    label: 'Promotions',
+    icon: TrendingUpIcon,
+    description: 'Track employee promotions and revised designations.',
+  },
+  transfers: {
+    label: 'Transfers',
+    icon: SwitchIcon,
+    description: 'Record employee transfers across departments and branches.',
+  },
+  'salary-components': {
+    label: 'Salary Components',
+    icon: HandCoinsIcon,
+    description: 'Define reusable earnings, deductions and employer contributions.',
+  },
+  'salary-structures': {
+    label: 'Salary Structures',
+    icon: LayersIcon,
+    description: 'Build CTC structures and preview monthly salary breakdowns.',
+  },
+  'run-payroll': {
+    label: 'Run Payroll',
+    icon: PlayCircleIcon,
+    description: 'Generate salary slips for selected employees and periods.',
+  },
+  'salary-payments': {
+    label: 'Salary Payments & Slips',
+    icon: IndianRupeeIcon,
+    description: 'Record salary payments and manage generated salary slips.',
+  },
+  'salary-advances': {
+    label: 'Salary Advances',
+    icon: BanknoteIcon,
+    description: 'Issue salary advances and track recovery.',
+  },
+  'earnings-details': {
+    label: 'Earnings Details',
+    icon: ReceiptIcon,
+    description: 'Record additional earnings for employees.',
+  },
+  'statutory-payments': {
+    label: 'Statutory Payments',
+    icon: LandmarkIcon,
+    description: 'Track PF, ESI, PT and TDS dues and challan payments.',
+  },
+  'pf-esic-returns': {
+    label: 'PF & ESIC Returns',
+    icon: FileTextIcon,
+    description: 'Prepare PF ECR files and ESIC return summaries.',
+  },
+  'attendance-overview': {
+    label: 'Attendance Overview',
+    icon: CheckCircleIcon,
+    description: 'Review and update daily attendance for every employee.',
+  },
+  'bulk-attendance': {
+    label: 'Bulk Mark Attendance',
+    icon: GridIcon,
+    description: 'Mark attendance for multiple employees and dates at once.',
+  },
+  'biometric-devices': {
+    label: 'Biometric Devices',
+    icon: DatabaseIcon,
+    description: 'Register devices and sync attendance logs.',
+  },
+  'leave-types': {
+    label: 'Leave Types',
+    icon: TagsIcon,
+    description: 'Configure leave categories and annual entitlements.',
+  },
+  'leave-allocations': {
+    label: 'Leave Allocations',
+    icon: LayersIcon,
+    description: 'Allocate leave balances to employees.',
+  },
+  'leave-applications': {
+    label: 'Leave Applications',
+    icon: FileTextIcon,
+    description: 'Apply for and approve employee leave requests.',
+  },
+  holidays: {
+    label: 'Holidays',
+    icon: CalendarIcon,
+    description: 'Maintain the holiday calendar for the year.',
+  },
+  'principal-employers': {
+    label: 'Principal Employers',
+    icon: BuildingIcon,
+    description: 'Store principal employer details for compliance.',
+  },
+  'work-orders': {
+    label: 'Work Orders',
+    icon: FileTextIcon,
+    description: 'Maintain work orders linked to principal employers.',
+  },
+  'workers-comp-policies': {
+    label: 'Workers Comp Policies',
+    icon: ShieldIcon,
+    description: 'Track workers compensation policies and premiums.',
+  },
+  'tax-forms': {
+    label: 'Tax Forms',
+    icon: ReceiptIcon,
+    description: 'Generate and store employee tax forms.',
+  },
+  'job-openings': {
+    label: 'Job Openings',
+    icon: FileTextIcon,
+    description: 'Publish and manage open positions.',
+  },
+  applicants: {
+    label: 'Applicants',
+    icon: UsersIcon,
+    description: 'Maintain candidate profiles and contact details.',
+  },
+  applications: {
+    label: 'Applications',
+    icon: LayoutTemplateIcon,
+    description: 'Track candidate applications against job openings.',
+  },
+  'kanban-board': {
+    label: 'Kanban Board',
+    icon: GridIcon,
+    description: 'Move candidates through recruitment stages.',
+  },
+  'recruitment-stages': {
+    label: 'Recruitment Stages',
+    icon: WorkflowIcon,
+    description: 'Configure the hiring pipeline stages and colours.',
+  },
+  'schedule-interview': {
+    label: 'Schedule Interview',
+    icon: CalendarIcon,
+    description: 'Schedule interviews for shortlisted candidates.',
+  },
+  'interview-calendar': {
+    label: 'Interview Calendar',
+    icon: CalendarIcon,
+    description: 'View and manage scheduled interviews.',
+  },
+  'notification-preferences': {
+    label: 'Notification Preferences',
+    icon: BellIcon,
+    description: 'Choose email and WhatsApp alerts for HR events.',
+  },
+  'payroll-summary': {
+    label: 'Payroll Summary',
+    icon: BarChartIcon,
+    description: 'Analyse payroll cost, payments and statutory liabilities.',
+  },
+  'salary-register': {
+    label: 'Salary Register',
+    icon: FileTextIcon,
+    description: 'Employee-wise earnings, deductions and net salary.',
+  },
+  'attendance-report': {
+    label: 'Attendance Report',
+    icon: CheckCircleIcon,
+    description: 'Attendance status counts and percentages by employee.',
+  },
+  'leave-report': {
+    label: 'Leave Report',
+    icon: CalendarIcon,
+    description: 'Leave applications, approvals and balances.',
+  },
+  'statutory-report': {
+    label: 'Statutory Report',
+    icon: LandmarkIcon,
+    description: 'PF, ESI and PT dues alongside recorded payments.',
+  },
+  'recruitment-report': {
+    label: 'Recruitment Report',
+    icon: UsersIcon,
+    description: 'Hiring pipeline health and interview schedules.',
+  },
+  'compliance-report': {
+    label: 'Compliance Report',
+    icon: ShieldIcon,
+    description: 'Principal employers, work orders, policies and tax forms.',
   },
   customers: {
     label: 'Customers',
@@ -1074,6 +1690,8 @@ export default function Dashboard({
   const [collapsed, setCollapsed] = useState(false)
   const [panelId, setPanelId] = useState(null)
   const [panelSearch, setPanelSearch] = useState('')
+  const [purchaseNewSignal, setPurchaseNewSignal] = useState(null)
+  const [payrollNewSignal, setPayrollNewSignal] = useState(null)
   const [favIds, setFavIds] = useState(getStoredFavourites)
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false)
   const [calcOpen, setCalcOpen] = useState(false)
@@ -1338,6 +1956,15 @@ export default function Dashboard({
     }
     if (!item.view) return
 
+    if (item.newDoc) {
+      const signal = {
+        view: item.view,
+        type: item.id,
+        nonce: Date.now(),
+      }
+      if (PAYROLL_VIEWS.includes(item.view)) setPayrollNewSignal(signal)
+      else setPurchaseNewSignal(signal)
+    }
     if (item.view === 'settings') {
       setSettingsSection('company-profile')
       setSettingsTarget(null)
@@ -1431,6 +2058,8 @@ export default function Dashboard({
         ),
       })).filter((group) => group.items.length > 0)
     : SETTINGS_NAV_GROUPS
+  const scrollGroups = visibleGroups.filter((group) => !group.fixedBottom)
+  const fixedGroups = visibleGroups.filter((group) => group.fixedBottom)
 
   const renderNavButton = (item) => {
     const Icon = item.icon
@@ -1772,7 +2401,7 @@ export default function Dashboard({
                     : `No menu items match “${panelSearch.trim()}”.`}
                 </p>
               ) : (
-                visibleGroups.map((group) => (
+                scrollGroups.map((group) => (
                   <div className="sub-group" key={group.label}>
                     <p className="sub-group-label">{group.label}</p>
                     <ul className="sub-list">
@@ -1819,6 +2448,34 @@ export default function Dashboard({
                 ))
               )}
             </div>
+
+            {!isSettingsPanel && fixedGroups.length > 0 && (
+              <div className="sub-fixed">
+                {fixedGroups.map((group) => (
+                  <div className="sub-fixed-group" key={group.label}>
+                    <p className="sub-group-label">{group.label}</p>
+                    <ul className="sub-list">
+                      {group.items.map((item) => {
+                        const ItemIcon = item.icon
+                        return (
+                          <li key={item.id} className="sub-item-row">
+                            <button
+                              type="button"
+                              className="sub-item is-quick"
+                              onClick={() => handleMenuItem(item)}
+                              data-quick={item.id}
+                            >
+                              <ItemIcon size={17} />
+                              <span className="sub-item-label">{item.label}</span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
           </aside>
         )}
 
@@ -1863,6 +2520,26 @@ export default function Dashboard({
               onCompanyUpdated={onCompanyUpdated}
             />
           )}
+          {PURCHASE_VIEWS.includes(activeView) && (
+            <PurchaseModule
+              key={company.id}
+              viewId={activeView}
+              toast={showToast}
+              onNavigate={go}
+              user={user}
+              newSignal={purchaseNewSignal}
+            />
+          )}
+          {PAYROLL_VIEWS.includes(activeView) && (
+            <PayrollModule
+              key={company.id}
+              viewId={activeView}
+              toast={showToast}
+              onNavigate={go}
+              user={user}
+              newSignal={payrollNewSignal}
+            />
+          )}
           {PRODUCTS_VIEWS.includes(activeView) && (
             <ProductsModule
               key={company.id}
@@ -1876,9 +2553,14 @@ export default function Dashboard({
               toast={showToast}
             />
           )}
-          {!isDashboard && !isProfile && activeView !== 'settings' && !PRODUCTS_VIEWS.includes(activeView) && (
-            <PlaceholderView viewId={activeView} onBack={() => go('dashboard')} />
-          )}
+          {!isDashboard &&
+            !isProfile &&
+            activeView !== 'settings' &&
+            !PRODUCTS_VIEWS.includes(activeView) &&
+            !PURCHASE_VIEWS.includes(activeView) &&
+            !PAYROLL_VIEWS.includes(activeView) && (
+              <PlaceholderView viewId={activeView} onBack={() => go('dashboard')} />
+            )}
         </main>
       </div>
 

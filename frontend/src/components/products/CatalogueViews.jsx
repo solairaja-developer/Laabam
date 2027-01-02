@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { INDIAN_STATES, VENDORS } from './data.js'
 import {
   DataTablePagination,
@@ -215,9 +215,6 @@ export function ProductsListView({
         subtitle="Manage your product catalog and inventory items"
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <button
               type="button"
               className="set-btn set-btn-ghost"
@@ -321,7 +318,7 @@ export function ProductsListView({
         <StatCard label="Inactive" value={stats.inactive} />
         <StatCard label="Low Stock" value={stats.low} tone="red" />
         <StatCard label="Out of Stock" value={stats.out} tone="amber" />
-        <StatCard label="Stock Value" value={`₹${stats.stockVal.toFixed(2)}`} tone="purple" />
+        <StatCard label="Stock Value" value={`â‚¹${stats.stockVal.toFixed(2)}`} tone="purple" />
       </div>
 
       {/* SS1: Underline Tabs */}
@@ -389,9 +386,9 @@ export function ProductsListView({
             onChange={(e) => setPriceFilter(e.target.value)}
             placeholder="Any price"
             options={[
-              { value: 'under100', label: 'Under ₹100' },
-              { value: '100to1000', label: '₹100 – ₹1,000' },
-              { value: 'over1000', label: 'Above ₹1,000' },
+              { value: 'under100', label: 'Under â‚¹100' },
+              { value: '100to1000', label: 'â‚¹100 â€“ â‚¹1,000' },
+              { value: 'over1000', label: 'Above â‚¹1,000' },
             ]}
             style={{ width: 135 }}
           />
@@ -431,7 +428,7 @@ export function ProductsListView({
             className={`set-pill ${newestFirst ? 'is-active' : ''}`}
             onClick={() => setNewestFirst((p) => !p)}
           >
-            {newestFirst ? '↓ Newest First' : '↑ Oldest First'}
+            {newestFirst ? 'â†“ Newest First' : 'â†‘ Oldest First'}
           </button>
           <button
             type="button"
@@ -510,7 +507,7 @@ export function ProductsListView({
                           }
                         />
                         <div className="prd-muted" style={{ fontSize: '0.75rem' }}>
-                          Unit: {unit?.shortName || '-'} {item.trackInventory ? '· Tracked' : ''}
+                          Unit: {unit?.shortName || '-'} {item.trackInventory ? 'Â· Tracked' : ''}
                         </div>
                       </div>
                     ),
@@ -525,9 +522,9 @@ export function ProductsListView({
                     rack: loc?.name || '-',
                     price: (
                       <div>
-                        <strong>₹{Number(item.sellingPrice || 0).toFixed(2)}</strong>
+                        <strong>â‚¹{Number(item.sellingPrice || 0).toFixed(2)}</strong>
                         <div className="prd-muted" style={{ fontSize: '0.75rem' }}>
-                          Cost: ₹{Number(item.purchasePrice || 0).toFixed(2)}
+                          Cost: â‚¹{Number(item.purchasePrice || 0).toFixed(2)}
                         </div>
                       </div>
                     ),
@@ -712,7 +709,7 @@ export function ProductsListView({
       <Modal
         open={importModalOpen}
         onClose={() => setImportModalOpen(false)}
-        title="Import Products — Upload your CSV or Excel file"
+        title="Import Products â€” Upload your CSV or Excel file"
         footer={
           <>
             <button type="button" className="set-btn set-btn-ghost" onClick={() => setImportModalOpen(false)}>
@@ -730,7 +727,7 @@ export function ProductsListView({
                 }
               }}
             >
-              {importStep < 4 ? '→ Continue' : 'Finish'}
+              {importStep < 4 ? 'â†’ Continue' : 'Finish'}
             </button>
           </>
         }
@@ -774,7 +771,7 @@ export function ProductsListView({
               onChange={(e) => setImportFile(e.target.files?.[0] || null)}
             />
             <small className="prd-muted">
-              {importFile ? `Selected: ${importFile.name}` : 'Supported: CSV, Excel (.xlsx, .xls) · Max 10MB'}
+              {importFile ? `Selected: ${importFile.name}` : 'Supported: CSV, Excel (.xlsx, .xls) Â· Max 10MB'}
             </small>
           </div>
         </div>
@@ -958,7 +955,7 @@ export function CategoriesView({ categories, onSave, onDelete }) {
             <SelectInput
               value={form.parentId}
               onChange={(e) => setForm((p) => ({ ...p, parentId: e.target.value }))}
-              placeholder="None — this is a top-level category"
+              placeholder="None â€” this is a top-level category"
               options={categories
                 .filter((c) => c.id !== editing?.id)
                 .map((c) => ({ value: c.id, label: c.name }))}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSettingsCtx } from './store.js'
-import { CheckIcon, PlayCircleIcon, SearchIcon, StarIcon, XIcon } from '../icons.jsx'
+import { CheckIcon, SearchIcon, StarIcon, XIcon } from '../icons.jsx'
 
 /* ============================================================
    Inline icons
@@ -609,15 +609,11 @@ export function Modal({ open, onClose, title, subtitle, size = 'md', footer, chi
   )
 }
 
-export function TutorialLink({ onClick }) {
-  return (
-    <button type="button" className="set-link set-tutorial-link" onClick={onClick}>
-      <PlayCircleIcon size={16} /> Watch Tutorial
-    </button>
-  )
+export function TutorialLink() {
+  return null
 }
 
-export function TutorialModal({ open, onClose, title = 'Watch Tutorial', subtitle, steps = [], tip, children }) {
+export function TutorialModal({ open, onClose, title = 'Tutorial', subtitle, steps = [], tip, children }) {
   return (
     <Modal
       open={open}
@@ -655,12 +651,13 @@ export function TutorialModal({ open, onClose, title = 'Watch Tutorial', subtitl
    ============================================================ */
 
 const RTE_ACTIONS = [
-  { cmd: 'bold', label: 'B', title: 'Bold', className: 'is-b' },
-  { cmd: 'italic', label: 'I', title: 'Italic', className: 'is-i' },
-  { cmd: 'underline', label: 'U', title: 'Underline', className: 'is-u' },
-  { cmd: 'insertUnorderedList', label: '• List', title: 'Bulleted list' },
-  { cmd: 'insertOrderedList', label: '1. List', title: 'Numbered list' },
+  { cmd: 'bold', label: 'Bold', title: 'Bold', className: 'is-b' },
+  { cmd: 'italic', label: 'Italic', title: 'Italic', className: 'is-i' },
+  { cmd: 'underline', label: 'Underline', title: 'Underline', className: 'is-u' },
+  { cmd: 'insertUnorderedList', label: 'UL', title: 'Bulleted list' },
+  { cmd: 'insertOrderedList', label: 'OL', title: 'Numbered list' },
   { cmd: 'removeFormat', label: 'Clear', title: 'Clear formatting' },
+  { cmd: 'code', label: 'Code', title: 'Code', className: 'is-code' },
 ]
 
 export function RichText({ value, onChange, placeholder, minHeight = 96 }) {
@@ -672,7 +669,13 @@ export function RichText({ value, onChange, placeholder, minHeight = 96 }) {
   const exec = (cmd) => {
     ref.current?.focus()
     try {
-      document.execCommand(cmd, false, null)
+      if (cmd === 'code') {
+        const selection = window.getSelection()
+        const selected = selection && selection.rangeCount ? String(selection) : ''
+        document.execCommand('insertHTML', false, `<code>${selected || 'code'}</code>`)
+      } else {
+        document.execCommand(cmd, false, null)
+      }
     } catch {
       // execCommand is best-effort in some browsers.
     }

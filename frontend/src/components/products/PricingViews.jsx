@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { computeGroupPrice } from './data.js'
 import {
   DataTablePagination,
@@ -25,9 +25,9 @@ import { PlusIcon } from '../icons.jsx'
 
 const BASIS_OPTIONS = [
   '% off base',
-  '₹ off base',
+  'â‚¹ off base',
   '% above base',
-  '₹ above base',
+  'â‚¹ above base',
   'Fixed price',
 ]
 
@@ -93,9 +93,6 @@ export function PriceGroupsView({
         subtitle="Define customer pricing tiers and discount or markup rules."
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <button
               type="button"
               className="set-btn set-btn-ghost"
@@ -144,7 +141,7 @@ export function PriceGroupsView({
                     <td>{pg.code}</td>
                     <td>{pg.basis}</td>
                     <td>
-                      {pg.basis.startsWith('%') ? `${pg.value}%` : `₹${Number(pg.value || 0).toFixed(2)}`}
+                      {pg.basis.startsWith('%') ? `${pg.value}%` : `â‚¹${Number(pg.value || 0).toFixed(2)}`}
                     </td>
                     <td>{pricedCount}</td>
                     <td>
@@ -244,7 +241,7 @@ export function PriceGroupsView({
             </FormField>
           </div>
 
-          <FormField label="Value (% / ₹)">
+          <FormField label="Value (% / â‚¹)">
             <TextInput
               type="number"
               value={form.value}
@@ -366,9 +363,6 @@ export function PricingMatrixView({
         subtitle="Set custom per-item overrides across customer price groups."
         actions={
           <>
-            <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-              Watch Tutorial
-            </button>
             <button type="button" className="set-btn set-btn-ghost" onClick={() => toast?.('Exported pricing-matrix.csv')}>
               Export
             </button>
@@ -459,8 +453,8 @@ export function PricingMatrixView({
                         {p.sku || '-'}
                       </div>
                     </td>
-                    <td>₹{cost.toFixed(2)}</td>
-                    <td>₹{base.toFixed(2)}</td>
+                    <td>â‚¹{cost.toFixed(2)}</td>
+                    <td>â‚¹{base.toFixed(2)}</td>
                     {activeGroups.map((g) => {
                       const key = `${p.id}:${g.id}`
                       const savedVal = matrixPrices[key]
@@ -478,7 +472,7 @@ export function PricingMatrixView({
                           <TextInput
                             type="number"
                             value={currentVal}
-                            placeholder={`₹${placeholder.toFixed(2)}`}
+                            placeholder={`â‚¹${placeholder.toFixed(2)}`}
                             className={belowCost ? 'prd-below-cost' : ''}
                             onChange={(e) => {
                               const val = e.target.value
@@ -558,8 +552,8 @@ export function PricingMatrixView({
 
           {previewItem && previewGroup && (
             <div className="prd-preview-box">
-              <strong>Live Preview:</strong> {previewGroup.name} · {previewItem.name}: ₹
-              {Number(previewItem.sellingPrice || 0).toFixed(2)} becomes ₹{previewComputed.toFixed(2)}
+              <strong>Live Preview:</strong> {previewGroup.name} Â· {previewItem.name}: â‚¹
+              {Number(previewItem.sellingPrice || 0).toFixed(2)} becomes â‚¹{previewComputed.toFixed(2)}
             </div>
           )}
         </div>
@@ -614,11 +608,6 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
       <PageHeader
         title="Rate Change History"
         subtitle="Audit log of price group rate updates."
-        actions={
-          <button type="button" className="set-btn set-btn-ghost" onClick={() => setTutorialOpen(true)}>
-            Watch Tutorial
-          </button>
-        }
       />
 
       <div className="prd-card">
@@ -677,7 +666,7 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
                 <th>WHEN</th>
                 <th>PRODUCT</th>
                 <th>GROUP</th>
-                <th>OLD → NEW</th>
+                <th>OLD â†’ NEW</th>
                 <th>SOURCE</th>
                 <th>BY</th>
               </tr>
@@ -701,8 +690,8 @@ export function RateChangeHistoryView({ rateHistory, products, priceGroups }) {
                       </td>
                       <td>{grp?.name || '-'}</td>
                       <td>
-                        ₹{Number(row.oldPrice).toFixed(2)} →{' '}
-                        <strong>₹{Number(row.newPrice).toFixed(2)}</strong>
+                        â‚¹{Number(row.oldPrice).toFixed(2)} â†’{' '}
+                        <strong>â‚¹{Number(row.newPrice).toFixed(2)}</strong>
                       </td>
                       <td>{row.source}</td>
                       <td>{row.by}</td>

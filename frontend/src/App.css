@@ -5329,6 +5329,31 @@ button.gs-row:hover {
   scrollbar-width: thin;
 }
 
+.sub-fixed {
+  flex-shrink: 0;
+  padding: 10px 10px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.sub-fixed-group .sub-group-label {
+  margin-bottom: 6px;
+}
+
+.sub-fixed .sub-item.is-quick {
+  height: 36px;
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--text-soft);
+  font-size: 12.8px;
+}
+
+.sub-fixed .sub-item.is-quick:hover {
+  border-color: var(--cyan-border);
+  background: var(--cyan-soft);
+  color: var(--text);
+}
+
 .sub-group + .sub-group {
   margin-top: 18px;
 }
